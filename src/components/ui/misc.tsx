@@ -23,7 +23,7 @@ export const mascotSrc = (name: string) => `/mascot/${name}.png`
 
 export const EmptyState = ({ title, description, action, icon, mascot }: { title: string; description?: string; action?: ReactNode; icon?: ReactNode; mascot?: string }) => (
   <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-    {mascot ? <img src={mascotSrc(mascot)} alt="" className="mb-1 h-28 w-auto select-none" loading="lazy" draggable={false} />
+    {mascot ? <img src={mascotSrc(mascot)} alt="" className="mb-1 h-52 w-auto select-none" loading="lazy" draggable={false} />
       : <div className="text-muted-foreground/60">{icon ?? <Inbox className="h-8 w-8" />}</div>}
     <p className="text-sm font-medium">{title}</p>
     {description && <p className="max-w-sm text-xs text-muted-foreground">{description}</p>}
@@ -33,7 +33,7 @@ export const EmptyState = ({ title, description, action, icon, mascot }: { title
 
 export const ErrorState = ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
   <div className="flex flex-col items-center gap-3 px-6 py-14 text-center" role="alert">
-    <img src={mascotSrc('alarm')} alt="" className="h-28 w-auto select-none" draggable={false} />
+    <img src={mascotSrc('alarm')} alt="" className="h-48 w-auto select-none" draggable={false} />
     <p className="text-sm font-medium">Gagal memuat data</p>
     <p className="max-w-md text-xs text-muted-foreground">{message}</p>
     {onRetry && <Button variant="outline" size="sm" onClick={onRetry}>Coba lagi</Button>}
@@ -43,7 +43,7 @@ export const ErrorState = ({ message, onRetry }: { message: string; onRetry?: ()
 export const PageHeader = ({ title, description, actions, mascot }: { title: string; description?: string; actions?: ReactNode; mascot?: string }) => (
   <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
     <div className="flex min-w-0 items-center gap-4">
-      {mascot && <img src={mascotSrc(mascot)} alt="" className="hidden h-[104px] w-auto max-w-[150px] object-contain shrink-0 select-none sm:block" draggable={false} />}
+      {mascot && <img src={mascotSrc(mascot)} alt="" className="hidden h-[150px] w-auto max-w-[220px] object-contain shrink-0 select-none sm:block" draggable={false} />}
       <div>
         <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}

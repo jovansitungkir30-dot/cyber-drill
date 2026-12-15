@@ -10,11 +10,11 @@ export const uid = (kind: number, n: number) =>
 export const SEED_PASSWORDS = { admin: 'Admin123!', evaluator: 'Evaluator123!' }
 
 const teams: Team[] = [
-  { id: uid(1, 1), code: 'pentest', name: 'Penetration Testing', color: '#22d3ee',
+  { id: uid(1, 1), code: 'pentest', name: 'Penetration Testing', color: '#4f8dff',
     description: 'Identifikasi, eksploitasi terkontrol, dan validasi kerentanan.' },
-  { id: uid(1, 2), code: 'monitoring', name: 'Monitoring', color: '#a78bfa',
+  { id: uid(1, 2), code: 'monitoring', name: 'Monitoring', color: '#a78bdb',
     description: 'Monitoring, deteksi, analisis, dan respons insiden keamanan siber.' },
-  { id: uid(1, 3), code: 'grc', name: 'Audit / GRC', color: '#fbbf24',
+  { id: uid(1, 3), code: 'grc', name: 'Audit / GRC', color: '#e5a93d',
     description: 'Evaluasi kontrol, identifikasi ketidaksesuaian, dokumentasi, dan rekomendasi.' },
 ]
 const [PT, MN, GR] = teams.map((t) => t.id)

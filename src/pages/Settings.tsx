@@ -12,7 +12,7 @@ import { resetLocalDemo } from '@/lib/backend/local'
 import { TIE_BREAKER_LABEL, type Team, type TieBreaker } from '@/lib/types'
 import { errMessage, newId } from '@/lib/utils'
 
-const PALETTE = ['#22d3ee', '#a78bfa', '#fbbf24', '#34d399', '#f472b6', '#60a5fa']
+const PALETTE = ['#4f8dff', '#a78bdb', '#e5a93d', '#4fb67f', '#d96c9a', '#59b3c4']
 
 export default function SettingsPage() {
   const { data, mutate, mode } = useApp()

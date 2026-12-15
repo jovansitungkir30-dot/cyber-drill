@@ -39,7 +39,6 @@ export default function Login() {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
       <div className="relative hidden flex-col justify-between overflow-hidden border-r bg-card p-12 lg:flex">
-        <div className="absolute inset-0 opacity-[0.07]" style={{ backgroundImage: 'linear-gradient(hsl(var(--primary)) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--primary)) 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
         <div className="relative flex items-center gap-2.5"><ShieldCheck className="h-6 w-6 text-primary" /><span className="font-semibold">Cyber Drill Scoring System</span></div>
         <div className="relative max-w-md">
           <p className="label-mono mb-3">Pusat evaluasi</p>

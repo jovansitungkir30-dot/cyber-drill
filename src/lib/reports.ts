@@ -10,7 +10,7 @@ const teamName = (d: Dataset, id: string | null) => (id ? d.teams.find((t) => t.
 const fileBase = (d: Dataset, kind: string) => `${slug(d.settings.event_name)}-${kind}-${stamp()}`
 
 type RGB = [number, number, number]
-const NAVY: RGB = [10, 16, 32], CYAN: RGB = [34, 211, 238], INK: RGB = [30, 41, 59], MUTED: RGB = [100, 116, 139]
+const NAVY: RGB = [24, 25, 28], CYAN: RGB = [79, 141, 255], INK: RGB = [30, 41, 59], MUTED: RGB = [100, 116, 139]
 
 async function newDoc(d: Dataset, title: string, subtitle?: string) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')])

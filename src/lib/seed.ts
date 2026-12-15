@@ -1,0 +1,93 @@
+import type {
+  AuditEntry, Dataset, Evaluation, EvalStatus, Participant, Profile, Team, Vulnerability,
+} from './types'
+import { DEFAULT_SETTINGS } from './types'
+
+/** UUID deterministik agar seed lokal dan seed SQL memakai id yang sama. */
+export const uid = (kind: number, n: number) =>
+  `${kind.toString(16).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+export const SEED_PASSWORDS = { admin: 'Admin123!', evaluator: 'Evaluator123!' }
+
+const teams: Team[] = [
+  { id: uid(1, 1), code: 'pentest', name: 'Penetration Testing', color: '#22d3ee',
+    description: 'Identifikasi, eksploitasi terkontrol, dan validasi kerentanan.' },
+  { id: uid(1, 2), code: 'monitoring', name: 'Monitoring', color: '#a78bfa',
+    description: 'Monitoring, deteksi, analisis, dan respons insiden keamanan siber.' },
+  { id: uid(1, 3), code: 'grc', name: 'Audit / GRC', color: '#fbbf24',
+    description: 'Evaluasi kontrol, identifikasi ketidaksesuaian, dokumentasi, dan rekomendasi.' },
+]
+const [PT, MN, GR] = teams.map((t) => t.id)
+
+const vulnerabilities: Vulnerability[] = [
+  { id: uid(2, 1), code: 'VULN-A', name: 'Kerentanan A', team_id: null, max_points: 15, scoring_mode: 'binary', active: true,
+    description: 'Kerentanan tingkat menengah pada layanan web internal.',
+    criteria: 'Temuan terbukti dengan bukti (screenshot/log) dan dampak dijelaskan.' },
+  { id: uid(2, 2), code: 'VULN-B', name: 'Kerentanan B', team_id: null, max_points: 10, scoring_mode: 'binary', active: true,
+    description: 'Miskonfigurasi pada komponen pendukung.',
+    criteria: 'Miskonfigurasi teridentifikasi beserta rekomendasi perbaikan.' },
+  { id: uid(2, 3), code: 'VULN-C', name: 'Kerentanan C', team_id: null, max_points: 20, scoring_mode: 'binary', active: true,
+    description: 'Kerentanan kritis yang memerlukan rantai eksploitasi/analisis lanjut.',
+    criteria: 'Eksploitasi/deteksi/penanganan berhasil dan terdokumentasi lengkap.' },
+]
+
+type Row = [code: string, name: string, team: string, pattern: string]
+/** pattern = status untuk VULN-A, B, C: c=Completed p=In Progress f=Failed n=Not Started */
+const rows: Row[] = [
+  ['PT-001', 'Peserta X', PT, 'cfc'], ['PT-002', 'Rizky Pratama', PT, 'ccn'], ['PT-003', 'Dewi Lestari', PT, 'pnc'],
+  ['PT-004', 'Bagas Wicaksono', PT, 'fnn'], ['PT-005', 'Anita Maharani', PT, 'ccc'],
+  ['MN-001', 'Peserta Y', MN, 'nnc'], ['MN-002', 'Fajar Nugroho', MN, 'cnn'], ['MN-003', 'Sinta Rahayu', MN, 'ccp'],
+  ['MN-004', 'Hendra Saputra', MN, 'pfc'], ['MN-005', 'Lestari Wulandari', MN, 'cnc'],
+  ['GR-001', 'Peserta Z', GR, 'ccn'], ['GR-002', 'Maya Anggraini', GR, 'nfn'], ['GR-003', 'Doni Kurniawan', GR, 'cnc'],
+  ['GR-004', 'Putri Ayu', GR, 'ppn'], ['GR-005', 'Eko Prasetyo', GR, 'ncc'],
+]
+const STATUS: Record<string, EvalStatus> = { c: 'completed', p: 'in_progress', f: 'failed', n: 'not_started' }
+
+export const SEED_EVALUATORS: Profile[] = [
+  { id: uid(5, 1), email: 'eval.pentest@cyberdrill.local', full_name: 'Evaluator Pentest', role: 'evaluator', team_ids: [PT], active: true },
+  { id: uid(5, 2), email: 'eval.monitoring@cyberdrill.local', full_name: 'Evaluator Monitoring', role: 'evaluator', team_ids: [MN], active: true },
+  { id: uid(5, 3), email: 'eval.grc@cyberdrill.local', full_name: 'Evaluator GRC', role: 'evaluator', team_ids: [GR], active: true },
+]
+export const SEED_ADMIN: Profile = {
+  id: uid(5, 0), email: 'admin@cyberdrill.local', full_name: 'Administrator', role: 'admin', team_ids: [], active: true,
+}
+
+export function buildSeed(): Dataset {
+  const participants: Participant[] = rows.map(([code, name, team_id], i) => ({
+    id: uid(3, i + 1), code, name, team_id, status: 'active',
+  }))
+  const evaluations: Evaluation[] = []
+  const audit: AuditEntry[] = []
+  const base = Date.UTC(2026, 11, 10, 8, 0, 0)
+
+  rows.forEach(([, , team, pattern], pi) => {
+    const evaluator = SEED_EVALUATORS.find((e) => e.team_ids.includes(team))!
+    pattern.split('').forEach((ch, vi) => {
+      const status = STATUS[ch]
+      if (status === 'not_started') return
+      const v = vulnerabilities[vi]
+      const at = new Date(base + (pi * 3 + vi) * 17 * 60_000).toISOString()
+      const ev: Evaluation = {
+        id: uid(4, pi * 3 + vi + 1), participant_id: uid(3, pi + 1), vulnerability_id: v.id, status,
+        points: status === 'completed' ? v.max_points : 0,
+        notes: status === 'completed' ? `${v.name} terbukti dan terdokumentasi.`
+          : status === 'failed' ? 'Percobaan tidak berhasil dalam batas waktu.' : 'Analisis masih berjalan.',
+        evidence_url: '', evaluator_id: evaluator.id,
+        completed_at: status === 'completed' ? at : null, updated_at: at,
+      }
+      evaluations.push(ev)
+      audit.push({
+        id: `seed-${ev.id}`, at, actor_id: evaluator.id, actor_name: evaluator.full_name, entity: 'evaluations',
+        entity_id: ev.id, action: 'insert', participant_id: ev.participant_id, vulnerability_id: v.id,
+        before: null, after: { status, points: ev.points, notes: ev.notes, evidence_url: '' },
+      })
+    })
+  })
+  audit.sort((a, b) => b.at.localeCompare(a.at))
+
+  return {
+    teams, vulnerabilities, participants, evaluations, audit,
+    profiles: [SEED_ADMIN, ...SEED_EVALUATORS],
+    settings: { ...DEFAULT_SETTINGS, event_name: 'Cyber Drill 2026' },
+  }
+}

@@ -15,7 +15,7 @@ export default function TeamPerformance() {
 
   return (
     <>
-      <PageHeader title="Performa Tim" description="Perbandingan antartim berdasarkan pencapaian ternormalisasi." />
+      <PageHeader title="Performa Tim" mascot="hacker" description="Perbandingan antartim berdasarkan pencapaian ternormalisasi." />
       <div className="mb-6 flex items-start gap-2.5 rounded-md border bg-card px-4 py-3 text-xs text-muted-foreground">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <p>Agar adil, tim dibandingkan dengan <b className="text-foreground">persentase pencapaian</b> (total poin dibagi total poin maksimal yang relevan bagi peserta tim tersebut) dan tingkat penyelesaian, bukan poin mentah — sehingga jumlah peserta dan bobot kerentanan yang berbeda antartim tidak menimbulkan bias.</p>

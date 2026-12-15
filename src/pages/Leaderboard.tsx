@@ -40,7 +40,7 @@ export default function Leaderboard() {
 
   return (
     <>
-      <PageHeader title="Leaderboard" description={`Aturan seri: ${TIE_BREAKER_LABEL[d.settings.tie_breaker]}.`}
+      <PageHeader title="Leaderboard" mascot="badge" description={`Aturan seri: ${TIE_BREAKER_LABEL[d.settings.tie_breaker]}.`}
         actions={<>
           <Button variant="outline" size="sm" loading={busy === 'xlsx'} disabled={!rows.length} onClick={() => void run('xlsx')}><FileSpreadsheet className="h-4 w-4" /> Excel</Button>
           <Button variant="outline" size="sm" loading={busy === 'pdf'} disabled={!rows.length} onClick={() => void run('pdf')}><FileText className="h-4 w-4" /> PDF</Button>

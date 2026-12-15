@@ -21,7 +21,7 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" description="Ringkasan performa seluruh peserta Cyber Drill secara real-time." />
+      <PageHeader title="Dashboard" mascot="monitor" description="Ringkasan performa seluruh peserta Cyber Drill secara real-time." />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatCard label="Peserta aktif" value={stats.participants} icon={<UserRound className="h-4 w-4" />} sub={`${d.participants.length} terdaftar`} />

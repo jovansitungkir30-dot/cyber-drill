@@ -26,7 +26,7 @@ export default function Audit() {
 
   return (
     <>
-      <PageHeader title="Audit Log" description="Seluruh perubahan data dan skor tercatat otomatis: siapa, kapan, apa yang berubah." />
+      <PageHeader title="Audit Log" mascot="alarm" description="Seluruh perubahan data dan skor tercatat otomatis: siapa, kapan, apa yang berubah." />
       <div className="mb-4 flex flex-wrap gap-3">
         <div className="w-full sm:w-52"><Select value={entity} onChange={(e) => { setEntity(e.target.value); setLimit(PAGE) }} aria-label="Filter jenis data">
           <option value="all">Semua jenis</option>{entities.map((e) => <option key={e} value={e}>{entityLabel(e)}</option>)}

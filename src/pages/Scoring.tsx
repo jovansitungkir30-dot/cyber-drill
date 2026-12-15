@@ -115,7 +115,7 @@ export default function Scoring() {
 
   return (
     <>
-      <PageHeader title="Penilaian" description="Pilih peserta, tetapkan status tiap kerentanan, lalu simpan. Skor dihitung otomatis." />
+      <PageHeader title="Penilaian" mascot="clipboard" description="Pilih peserta, tetapkan status tiap kerentanan, lalu simpan. Skor dihitung otomatis." />
       <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
         <aside className="space-y-3 lg:sticky lg:top-20 lg:self-start">
           {teams.length > 1 && <TeamFilter teams={teams} value={team} onChange={setTeam} />}
@@ -150,7 +150,7 @@ export default function Scoring() {
 
         <section className="min-w-0">
           {!participant || !preview ? (
-            <Card><EmptyState title="Pilih peserta" description="Pilih peserta dari daftar untuk mulai menilai." /></Card>
+            <Card><EmptyState mascot="cape" title="Pilih peserta" description="Pilih peserta dari daftar untuk mulai menilai." /></Card>
           ) : (
             <div className="space-y-4">
               <Card className="p-5">

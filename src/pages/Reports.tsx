@@ -38,7 +38,7 @@ export default function Reports() {
 
   return (
     <>
-      <PageHeader title="Laporan & Ekspor" description="Dokumentasi resmi kegiatan Cyber Drill. Seluruh laporan memakai data terkini." />
+      <PageHeader title="Laporan & Ekspor" mascot="server" description="Dokumentasi resmi kegiatan Cyber Drill. Seluruh laporan memakai data terkini." />
       <div className="grid gap-4 md:grid-cols-2">
         <ReportCard icon={<FileSpreadsheet className="h-5 w-5" />} title="Hasil penilaian lengkap (Excel)" desc="Workbook berisi Leaderboard, Hasil Penilaian per peserta-kerentanan, Matriks Poin, Rekap Tim, dan Rekap Kerentanan.">
           <B k="x" icon={<FileSpreadsheet className="h-4 w-4" />} label="Unduh .xlsx" disabled={empty} onClick={() => void run('x', (r) => r.buildWorkbook(d, ranked, 'hasil-penilaian'))} />

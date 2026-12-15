@@ -79,11 +79,11 @@ export default function Vulnerabilities() {
 
   return (
     <>
-      <PageHeader title="Kerentanan" description={`${d.vulnerabilities.filter((v) => v.active).length} aktif · total bobot aktif ${fmtNum(total)} poin.`}
+      <PageHeader title="Kerentanan" mascot="firewall" description={`${d.vulnerabilities.filter((v) => v.active).length} aktif · total bobot aktif ${fmtNum(total)} poin.`}
         actions={isAdmin && <Button onClick={() => open()}><Plus className="h-4 w-4" /> Tambah kerentanan</Button>} />
       <Card>
         {d.vulnerabilities.length === 0 ? (
-          <EmptyState title="Belum ada kerentanan" description="Tambahkan kerentanan/challenge beserta bobot poinnya." action={isAdmin ? <Button onClick={() => open()}><Plus className="h-4 w-4" /> Tambah kerentanan</Button> : undefined} />
+          <EmptyState mascot="firewall" title="Belum ada kerentanan" description="Tambahkan kerentanan/challenge beserta bobot poinnya." action={isAdmin ? <Button onClick={() => open()}><Plus className="h-4 w-4" /> Tambah kerentanan</Button> : undefined} />
         ) : (
           <Table>
             <thead><tr><Th>ID</Th><Th>Kerentanan</Th><Th>Tim</Th><Th right>Bobot</Th><Th>Mode</Th><Th>Aktif</Th>{isAdmin && <Th right>Aksi</Th>}</tr></thead>

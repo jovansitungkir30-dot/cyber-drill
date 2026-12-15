@@ -83,7 +83,7 @@ export default function Participants() {
 
   return (
     <>
-      <PageHeader title="Peserta" description={isAdmin ? 'Kelola peserta dan kategori tim.' : 'Peserta dari tim yang menjadi tanggung jawab Anda.'}
+      <PageHeader title="Peserta" mascot="https" description={isAdmin ? 'Kelola peserta dan kategori tim.' : 'Peserta dari tim yang menjadi tanggung jawab Anda.'}
         actions={isAdmin && <Button onClick={() => open()} disabled={!d.teams.length}><Plus className="h-4 w-4" /> Tambah peserta</Button>} />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -96,7 +96,7 @@ export default function Participants() {
 
       <Card>
         {rows.length === 0 ? (
-          <EmptyState title={myParticipants.length === 0 ? 'Belum ada peserta' : 'Tidak ada hasil'}
+          <EmptyState mascot="https" title={myParticipants.length === 0 ? 'Belum ada peserta' : 'Tidak ada hasil'}
             description={myParticipants.length === 0 ? (isAdmin ? 'Tambahkan peserta pertama untuk memulai.' : 'Anda belum ditugaskan ke tim mana pun. Hubungi administrator.') : 'Ubah kata kunci atau filter tim.'}
             action={isAdmin && myParticipants.length === 0 ? <Button onClick={() => open()}><Plus className="h-4 w-4" /> Tambah peserta</Button> : undefined} />
         ) : (

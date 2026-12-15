@@ -45,6 +45,7 @@ export default function Login() {
           <h1 className="text-3xl font-semibold leading-tight tracking-tight">Penilaian Cyber Drill yang terpusat, transparan, dan terdokumentasi.</h1>
           <p className="mt-4 text-sm text-muted-foreground">Penetration Testing · Monitoring · Audit/GRC. Skor, peringkat, dan riwayat perubahan diperbarui langsung setiap kali penilaian disimpan.</p>
         </div>
+        <img src="/mascot/cape.png" alt="" className="pointer-events-none absolute -bottom-6 right-6 hidden w-[300px] select-none xl:block" draggable={false} />
         <p className="num relative text-xs text-muted-foreground">v1.0</p>
       </div>
 

@@ -51,7 +51,7 @@ export default function Evaluators() {
 
   return (
     <>
-      <PageHeader title="Pengguna & Evaluator" description="Kelola peran, tim tanggung jawab, dan aktivasi akun."
+      <PageHeader title="Pengguna & Evaluator" mascot="lock" description="Kelola peran, tim tanggung jawab, dan aktivasi akun."
         actions={canCreate && <Button onClick={openNew}><Plus className="h-4 w-4" /> Tambah pengguna</Button>} />
       {!canCreate && (
         <div className="mb-4 flex items-start gap-2.5 rounded-md border bg-card px-4 py-3 text-xs text-muted-foreground">

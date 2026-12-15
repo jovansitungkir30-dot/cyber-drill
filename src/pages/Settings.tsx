@@ -62,7 +62,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Pengaturan" description="Konfigurasi kegiatan, aturan peringkat, dan tim." />
+      <PageHeader title="Pengaturan" mascot="server" description="Konfigurasi kegiatan, aturan peringkat, dan tim." />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader title="Kegiatan & peringkat" />

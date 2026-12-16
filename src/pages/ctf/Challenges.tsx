@@ -27,6 +27,7 @@ function ChallengeDialog({ ch, onClose }: { ch: Challenge; onClose: () => void }
   const { ctf, stats, mySolved, myParticipantId, mutateCtf, teamById, isAdmin } = useCtfData()
   const toast = useToast()
   const [flag, setFlag] = useState('')
+  const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const [shown, setShown] = useState(0)
@@ -48,10 +49,10 @@ function ChallengeDialog({ ch, onClose }: { ch: Challenge; onClose: () => void }
         setOutcome({ kind: ok ? 'accepted' : 'incorrect', text: ok ? 'Flag BENAR (verifikasi — tidak dicatat, tanpa poin).' : 'Flag SALAH (verifikasi — tidak dicatat).' })
         return
       }
-      const r = await mutateCtf(() => ctfBackend.submitFlag(ch.id, flag))
+      const r = await mutateCtf(() => ctfBackend.submitFlag(ch.id, flag, note))
       setOutcome({ kind: r.status, text: r.message })
       toast(r.status === 'incorrect' ? 'error' : 'success', r.status === 'accepted' ? `Accepted · +${r.points} poin` : r.status === 'pending' ? 'Flag benar · menunggu persetujuan GRC' : r.status === 'incorrect' ? 'Incorrect Flag' : 'Already Solved')
-      if (r.status !== 'incorrect') setFlag('')
+      if (r.status !== 'incorrect') { setFlag(''); setNote('') }
     } catch (err) {
       setOutcome({ kind: 'error', text: errMessage(err) })
     } finally { setBusy(false) }
@@ -124,6 +125,8 @@ function ChallengeDialog({ ch, onClose }: { ch: Challenge; onClose: () => void }
               autoComplete="off" spellCheck={false} disabled={!canSubmit || (!open && !isAdmin) || busy} maxLength={200} />
             <Button type="submit" loading={busy} disabled={!canSubmit || (!open && !isAdmin) || !flag.trim()}><Flag className="h-4 w-4" />{isAdmin ? 'Verifikasi' : 'Submit'}</Button>
           </div>
+          {!isAdmin && <textarea className="min-h-[64px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm" placeholder="Catatan penyelesaian untuk GRC (opsional): bagaimana Anda menemukan jawabannya"
+            value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} disabled={!canSubmit || !open || busy} aria-label="Catatan penyelesaian" />}
           {isAdmin && <p className="text-xs text-muted-foreground">Anda verifikator: dapat memeriksa kebenaran flag tanpa memengaruhi skor. Submission resmi hanya dari akun tim.</p>}
           {canSubmit && !isAdmin && !open && <p className="flex items-center gap-1.5 text-xs text-warning"><Lock className="h-3.5 w-3.5" />Submission ditutup — drill {DRILL_LABEL[ctf.state.status].toLowerCase()}.</p>}
           {solved && !outcome && <p className="text-xs text-muted-foreground">Sudah Anda selesaikan. Submit ulang dicatat sebagai Already Solved tanpa poin tambahan.</p>}

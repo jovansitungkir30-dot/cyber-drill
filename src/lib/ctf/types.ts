@@ -55,6 +55,10 @@ export interface Submission {
   participant_id: string
   status: SubmissionStatus
   at: string
+  /** Flag yang dikirim (hanya submission benar/pending). Hanya terlihat oleh GRC, admin, dan pemilik. */
+  answer?: string
+  /** Catatan penyelesaian opsional dari peserta, untuk bahan persetujuan GRC. */
+  note?: string
 }
 
 export interface DrillState {

@@ -58,7 +58,7 @@ export default function Submissions() {
       <Card>
         {rows.length === 0 ? <EmptyState title="Belum ada submission" description="Percobaan flag akan muncul di sini." mascot="monitor" /> : (<>
           <Table>
-            <thead><tr><Th>Waktu</Th>{!myParticipantId && <><Th>Peserta</Th><Th>Divisi</Th></>}<Th>Challenge</Th><Th>Hasil</Th>{canReview && <Th>Aksi</Th>}</tr></thead>
+            <thead><tr><Th>Waktu</Th>{!myParticipantId && <><Th>Peserta</Th><Th>Divisi</Th></>}<Th>Challenge</Th><Th>Hasil</Th>{canReview && <><Th>Jawaban peserta</Th><Th>Aksi</Th></>}</tr></thead>
             <tbody>
               {rows.slice(0, limit).map((s) => {
                 const p = partById.get(s.participant_id), c = chalById.get(s.challenge_id), t = p && teamById.get(p.team_id)
@@ -68,6 +68,10 @@ export default function Submissions() {
                     {!myParticipantId && <><Td className="font-medium">{p?.name ?? '—'}</Td><Td>{t && <TeamBadge name={t.name} color={t.color} />}</Td></>}
                     <Td><span className="font-medium">{c?.title ?? '—'}</span> <span className="num text-xs text-muted-foreground">{c?.code}</span></Td>
                     <Td><SubmissionBadge status={s.status} /></Td>
+                    {canReview && <Td className="max-w-[360px]">{s.answer ? (<>
+                      <code className="num break-all rounded bg-muted px-1.5 py-0.5 text-xs">{s.answer}</code>
+                      {s.note && <p className="mt-1 whitespace-pre-wrap text-xs text-muted-foreground">{s.note}</p>}
+                    </>) : <span className="text-xs text-muted-foreground">—</span>}</Td>}
                     {canReview && <Td>{s.status === 'pending' && (
                       <div className="flex gap-2">
                         <Button size="sm" loading={busyId === s.id} disabled={ctf.state.status === 'ended'} onClick={() => void decide(s.id, true)}><Check className="h-4 w-4" />Setujui</Button>

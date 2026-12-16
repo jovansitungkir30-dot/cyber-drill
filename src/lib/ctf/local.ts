@@ -10,7 +10,7 @@ import { buildCtfSeed } from './seed'
 import type { CtfBackend, DrillAction } from './backend-types'
 import { canReviewFindings, canSubmitFindings } from '../types'
 
-const KEY = 'cds.ctf.v5'
+const KEY = 'cds.ctf.v6'
 const MAX_ATTACHMENT = 100_000
 
 interface Secret { salt: string; hash: string }
@@ -63,6 +63,9 @@ export const localCtf: CtfBackend = {
     const db = await readDb()
     const u = localDb.currentUser(localDb.read())
     if (canReviewFindings(u.role)) return db.data
+    // Jawaban & catatan submission hanya untuk reviewer dan pemiliknya.
+    const hideAnswers = db.data.submissions.map((s) => (s.participant_id === u.participant_id || (!s.answer && !s.note)) ? s : { ...s, answer: undefined, note: undefined })
+    db.data.submissions = hideAnswers
     // Detail temuan hanya untuk pengaju & admin; tim lain hanya melihat temuan diterima tanpa isi (untuk perhitungan skor).
     const findings = db.data.findings.flatMap((f): Finding[] => {
       if (f.participant_id === u.participant_id) return [f]
@@ -134,7 +137,7 @@ export const localCtf: CtfBackend = {
     localDb.write(mdb)
   },
 
-  async submitFlag(challengeId, flag): Promise<SubmitResult> {
+  async submitFlag(challengeId, flag, note): Promise<SubmitResult> {
     await delay()
     const mdb = localDb.read()
     const u = localDb.currentUser(mdb)
@@ -155,8 +158,11 @@ export const localCtf: CtfBackend = {
     const wait = rateLimitWait(mine, challengeId, now)
     if (wait > 0) throw new AppError(`Terlalu banyak percobaan salah. Coba lagi dalam ${wait} detik.`)
 
+    const cleanNote = (note ?? '').trim()
+    if (cleanNote.length > 1000) throw new AppError('Catatan maksimal 1000 karakter.')
     const record = (status: 'pending' | 'incorrect' | 'already_solved') => {
-      db.data.submissions.push({ id: localDb.newId(), challenge_id: challengeId, participant_id: pid, status, at: new Date(now).toISOString() })
+      db.data.submissions.push({ id: localDb.newId(), challenge_id: challengeId, participant_id: pid, status, at: new Date(now).toISOString(),
+        ...(status === 'pending' ? { answer: normalizeFlag(flag), ...(cleanNote ? { note: cleanNote } : {}) } : {}) })
       writeDb(db)
     }
 

@@ -33,6 +33,9 @@ o.push(`insert into ctf_challenge_secrets (challenge_id, salt, flag_hash) values
   c.secrets.map((s) => `  (${q(s.challenge_id)}, ${q(s.salt)}, encode(digest(${q(s.salt)} || ':' || ${q(s.flag)}, 'sha256'), 'hex'))`).join(',\n') + '\non conflict (challenge_id) do nothing;')
 o.push(`insert into ctf_submissions (id, challenge_id, participant_id, status, at) values\n` +
   c.data.submissions.map((s) => `  (${[s.id, s.challenge_id, s.participant_id, s.status].map(q).join(', ')}, ${ago(s.at)})`).join(',\n') + '\non conflict (id) do nothing;')
+const withAnswer = c.data.submissions.filter((s) => s.answer)
+if (withAnswer.length) o.push(`insert into ctf_submission_details (submission_id, answer, note) values\n` +
+  withAnswer.map((s) => `  (${q(s.id)}, ${q(s.answer!)}, ${q(s.note ?? '')})`).join(',\n') + '\non conflict (submission_id) do nothing;')
 o.push(`insert into ctf_findings (id, participant_id, kind, title, severity, target, description, steps, impact, status, points, reviewer_note, created_at, reviewed_at) values\n` +
   c.data.findings.map((f) => `  (${[f.id, f.participant_id, f.kind, f.title, f.severity, f.target, f.description, f.steps, f.impact, f.status].map(q).join(', ')}, ${f.points}, ${q(f.reviewer_note)}, ${ago(f.created_at)}, ${f.reviewed_at ? ago(f.reviewed_at) : 'null'})`).join(',\n') + '\non conflict (id) do nothing;')
 o.push(`update ctf_state set status = 'running', started_at = ${ago(c.data.state.started_at!)}, updated_at = now() where id = 1;`)

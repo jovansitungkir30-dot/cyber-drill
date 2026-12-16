@@ -143,6 +143,12 @@ insert into ctf_submissions (id, challenge_id, participant_id, status, at) value
   ('00000008-0000-4000-8000-000000000074', '00000006-0000-4000-8000-000000000012', '00000003-0000-4000-8000-000000000008', 'accepted', now() - interval '2880 seconds')
 on conflict (id) do nothing;
 
+insert into ctf_submission_details (submission_id, answer, note) values
+  ('00000008-0000-4000-8000-000000000015', 'FLAG{CYBER_DRILL_WP_ROBOTS_wp-admin_admin-ajax}', 'Ditemukan dari hasil recon dan log lab (contoh catatan penyelesaian).'),
+  ('00000008-0000-4000-8000-000000000069', 'FLAG{CYBER_DRILL_SOC_RULE_100200}', 'Ditemukan dari hasil recon dan log lab (contoh catatan penyelesaian).'),
+  ('00000008-0000-4000-8000-000000000018', 'FLAG{CYBER_DRILL_SHELL_PORT_4444}', 'Ditemukan dari hasil recon dan log lab (contoh catatan penyelesaian).')
+on conflict (submission_id) do nothing;
+
 insert into ctf_findings (id, participant_id, kind, title, severity, target, description, steps, impact, status, points, reviewer_note, created_at, reviewed_at) values
   ('00000009-0000-4000-8000-000000000001', '00000003-0000-4000-8000-000000000004', 'new_vuln', 'Path traversal pada endpoint unduh laporan', 'high', 'reports.lab.local', 'Parameter file pada /download tidak dinormalisasi sehingga dapat keluar dari direktori laporan (lab).', '1. Buka /download?file=laporan.pdf
 2. Ubah menjadi ../../etc/hostname

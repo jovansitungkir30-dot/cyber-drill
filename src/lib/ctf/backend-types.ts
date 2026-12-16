@@ -5,7 +5,7 @@ export type DrillAction = 'start' | 'pause' | 'resume' | 'end'
 export interface CtfBackend {
   load(): Promise<CtfDataset>
   /** Validasi dilakukan di backend; klien tidak pernah menerima flag/hash. */
-  submitFlag(challengeId: string, flag: string): Promise<SubmitResult>
+  submitFlag(challengeId: string, flag: string, note?: string): Promise<SubmitResult>
   /** Admin (verifikator): cek kebenaran flag TANPA mencatat submission atau memberi poin. */
   verifyFlag(challengeId: string, flag: string): Promise<boolean>
   /** GRC (atau admin): setujui atau tolak flag benar yang berstatus pending. Poin baru dihitung setelah disetujui. */

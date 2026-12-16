@@ -115,6 +115,22 @@ create index if not exists ctf_sub_chal_idx on public.ctf_submissions (challenge
 -- Satu challenge hanya memberi poin satu kali per peserta (dijamin level database).
 create unique index if not exists ctf_one_accept on public.ctf_submissions (participant_id, challenge_id) where status = 'accepted';
 
+-- Jawaban (flag) & catatan penyelesaian untuk bahan persetujuan GRC. Dipisah dari ctf_submissions karena tabel itu terbaca semua pengguna.
+create table if not exists public.ctf_submission_details (
+  submission_id uuid primary key references public.ctf_submissions(id) on delete cascade,
+  answer text not null check (char_length(answer) <= 300),
+  note text not null default '' check (char_length(note) <= 1000)
+);
+alter table public.ctf_submission_details enable row level security;
+drop policy if exists ctf_sub_details_read on public.ctf_submission_details;
+create policy ctf_sub_details_read on public.ctf_submission_details for select using (
+  public.is_admin()
+  or exists (select 1 from public.profiles where id = auth.uid() and active and role = 'grc')
+  or exists (select 1 from public.ctf_submissions s join public.profiles pr on pr.participant_id = s.participant_id
+             where s.id = submission_id and pr.id = auth.uid() and pr.active)
+);
+-- Tanpa policy insert/update/delete: hanya lewat RPC ctf_submit_flag.
+
 create table if not exists public.ctf_state (
   id int primary key default 1 check (id = 1),
   status text not null default 'not_started' check (status in ('not_started','running','paused','ended')),
@@ -232,11 +248,12 @@ create policy ctf_state_read on public.ctf_state for select using (public.is_act
 
 -- ---------- RPC --------------------------------------------------------------
 -- Kirim flag: seluruh validasi di server.
-create or replace function public.ctf_submit_flag(p_challenge uuid, p_flag text) returns jsonb
+drop function if exists public.ctf_submit_flag(uuid, text);
+create or replace function public.ctf_submit_flag(p_challenge uuid, p_flag text, p_note text default '') returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_prof profiles; v_part participants; v_ch ctf_challenges; v_state ctf_state; v_sec ctf_challenge_secrets;
-  v_wrong_ch int; v_wrong_all int; v_oldest timestamptz; v_ok boolean;
+  v_wrong_ch int; v_wrong_all int; v_oldest timestamptz; v_ok boolean; v_sub_id uuid;
 begin
   select * into v_prof from profiles where id = auth.uid() and active and role in ('pentest','monitoring','grc');
   if not found or v_prof.participant_id is null then raise exception 'Hanya akun tim (Pentest/Monitoring/Audit) yang dapat mengirim flag. Admin bertindak sebagai verifikator.'; end if;
@@ -277,8 +294,14 @@ begin
   if not found then raise exception 'Flag challenge belum dikonfigurasi.'; end if;
   v_ok := encode(digest(v_sec.salt || ':' || btrim(p_flag), 'sha256'), 'hex') = v_sec.flag_hash;
 
+  if char_length(coalesce(p_note, '')) > 1000 then raise exception 'Catatan maksimal 1000 karakter.'; end if;
   insert into ctf_submissions (challenge_id, participant_id, status)
-  values (p_challenge, v_part.id, case when v_ok then 'pending' else 'incorrect' end);
+  values (p_challenge, v_part.id, case when v_ok then 'pending' else 'incorrect' end)
+  returning id into v_sub_id;
+
+  if v_ok then
+    insert into ctf_submission_details (submission_id, answer, note) values (v_sub_id, left(btrim(p_flag), 300), trim(coalesce(p_note, '')));
+  end if;
 
   if not v_ok then
     return jsonb_build_object('status', 'incorrect', 'message', 'Incorrect Flag. Coba lagi.', 'points', 0);
@@ -372,12 +395,12 @@ begin
   end if;
 end $$;
 
-revoke all on function public.ctf_submit_flag(uuid, text) from public, anon;
+revoke all on function public.ctf_submit_flag(uuid, text, text) from public, anon;
 revoke all on function public.ctf_set_flag(uuid, text) from public, anon;
 revoke all on function public.ctf_set_drill(text) from public, anon;
 revoke all on function public.ctf_verify_flag(uuid, text) from public, anon;
 grant execute on function public.ctf_verify_flag(uuid, text) to authenticated;
-grant execute on function public.ctf_submit_flag(uuid, text) to authenticated;
+grant execute on function public.ctf_submit_flag(uuid, text, text) to authenticated;
 grant execute on function public.ctf_set_flag(uuid, text) to authenticated;
 grant execute on function public.ctf_set_drill(text) to authenticated;
 

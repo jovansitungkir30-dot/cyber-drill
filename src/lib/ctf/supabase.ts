@@ -14,7 +14,7 @@ const rpcFail = (e: { message: string; code?: string } | null) => {
 
 export const supabaseCtf: CtfBackend = {
   async load(): Promise<CtfDataset> {
-    const [ch, sc, su, st, fi, fp] = await Promise.all([
+    const [ch, sc, su, st, fi, fp, sd] = await Promise.all([
       sb().from('ctf_challenges').select('*').order('code'),
       sb().from('ctf_scenarios').select('*').order('code'),
       // Batas atas 20k baris; untuk drill lebih besar gunakan agregasi di sisi server.
@@ -22,8 +22,10 @@ export const supabaseCtf: CtfBackend = {
       sb().from('ctf_state').select('*').eq('id', 1).maybeSingle(),
       sb().from('ctf_findings').select('*').order('created_at'),   // RLS: milik sendiri / semua untuk admin
       sb().rpc('ctf_accepted_findings'),                              // temuan diterima tim lain, tanpa isi
+      sb().from('ctf_submission_details').select('*'),                // RLS: reviewer (GRC/admin) & pemilik
     ])
-    for (const r of [ch, sc, su, st, fi, fp]) fail(r.error)
+    for (const r of [ch, sc, su, st, fi, fp, sd]) fail(r.error)
+    const details = new Map(((sd.data ?? []) as { submission_id: string; answer: string; note: string }[]).map((d) => [d.submission_id, d]))
     const full = (fi.data ?? []) as Finding[]
     const blank = (f: Finding): Finding => ({ ...f, title: 'Temuan diterima', target: '', description: '', steps: '', impact: '', reviewer_note: '' })
     const others = ((fp.data ?? []) as Finding[]).filter((f) => !full.some((x) => x.id === f.id)).map((f) => blank({ ...f, kind: f.kind ?? 'new_vuln' }))
@@ -31,13 +33,16 @@ export const supabaseCtf: CtfBackend = {
       challenges: ((ch.data ?? []) as Challenge[]).map((c) => ({ ...c, points: Number(c.points), hints: c.hints ?? [], attachments: c.attachments ?? [] })),
       scenarios: (sc.data ?? []) as Scenario[],
       findings: [...full.map((f) => ({ ...f, points: Number(f.points) })), ...others.map((f) => ({ ...f, points: Number(f.points) }))],
-      submissions: (su.data ?? []) as CtfDataset['submissions'],
+      submissions: ((su.data ?? []) as CtfDataset['submissions']).map((s) => {
+        const d = details.get(s.id)
+        return d ? { ...s, answer: d.answer, ...(d.note ? { note: d.note } : {}) } : s
+      }),
       state: (st.data as DrillState | null) ?? DEFAULT_STATE,
     }
   },
 
-  async submitFlag(challengeId, flag): Promise<SubmitResult> {
-    const { data, error } = await sb().rpc('ctf_submit_flag', { p_challenge: challengeId, p_flag: flag })
+  async submitFlag(challengeId, flag, note): Promise<SubmitResult> {
+    const { data, error } = await sb().rpc('ctf_submit_flag', { p_challenge: challengeId, p_flag: flag, p_note: note ?? '' })
     rpcFail(error)
     return data as SubmitResult
   },

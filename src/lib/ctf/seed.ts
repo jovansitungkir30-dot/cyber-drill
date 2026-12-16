@@ -172,7 +172,12 @@ export function buildCtfSeed(nowMs: number): { data: CtfDataset; secrets: SeedSe
       const solveAt = startMs + (20 + ((pi * 47 + ci * 83) % 440)) * 60_000
       const wrong = ch === 'x' ? 4 : (pi + ci) % 4
       for (let w = 0; w < wrong; w++) push(c, pid, 'incorrect', solveAt - (wrong - w) * (45_000 + ((pi + w) % 3) * 20_000))
-      if (ch === 'p') push(c, pid, 'pending', solveAt)
+      if (ch === 'p') {
+        push(c, pid, 'pending', solveAt)
+        const last = subs[subs.length - 1]
+        last.answer = specs.find((x) => x.code === c.code)?.flag
+        last.note = 'Ditemukan dari hasil recon dan log lab (contoh catatan penyelesaian).'
+      }
       if (ch === '1') {
         push(c, pid, 'accepted', solveAt)
         if ((pi + ci) % 5 === 0) push(c, pid, 'already_solved', solveAt + 6 * 60_000)

@@ -30,11 +30,11 @@ import Submissions from '@/pages/ctf/Submissions'
 import type { ReactNode } from 'react'
 import { canReviewFindings, canSubmitFindings } from '@/lib/types'
 
-/** Halaman submit per tim: hanya role tim yang bersangkutan, dan admin (verifikator). */
+/** Halaman submit flag: hanya Pentest & SOC (+ admin sebagai verifikator). GRC tidak submit, tugasnya mereview temuan. */
 function TeamOnly({ children }: { children: ReactNode }) {
   const { profile } = useApp()
   const { division } = useParams()
-  const ok = profile?.role === 'admin' || profile?.role === (division as Role)
+  const ok = division !== 'grc' && (profile?.role === 'admin' || profile?.role === (division as Role))
   return ok ? <>{children}</> : <Navigate to="/ctf" replace />
 }
 

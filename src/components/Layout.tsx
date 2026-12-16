@@ -21,7 +21,6 @@ const ctf = [
 const submitNav: { to: string; label: string; icon: typeof Flag; role: Role }[] = [
   { to: '/ctf/submit/pentest', label: 'Pentest Arena', icon: Flag, role: 'pentest' },
   { to: '/ctf/submit/monitoring', label: 'SOC Arena', icon: Flag, role: 'monitoring' },
-  { to: '/ctf/submit/grc', label: 'GRC Arena', icon: Flag, role: 'grc' },
 ]
 const ctfAdmin = [
   { to: '/ctf/manage', label: 'Kelola Challenge', icon: ListChecks },

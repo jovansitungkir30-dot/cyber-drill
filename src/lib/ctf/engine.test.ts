@@ -20,7 +20,7 @@ describe('skor CTF', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, xss.id, 'accepted', '2026-12-10T09:00:00Z')]
     const s = computeScores([x], ctf.challenges, subs)[0]
     expect(s.points).toBe(35)
-    expect(s.max).toBe(70) // 15+10+20+25 pada seed
+    expect(s.max).toBe(1370) // 15+10+20+25 + 1300 soal lab WordPress pada seed
     expect(s.solved).toBe(2)
     expect(lfi.points).toBe(10)
   })
@@ -35,7 +35,7 @@ describe('skor CTF', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, lfi.id, 'incorrect', '2026-12-10T08:01:00Z')]
     const s = computeScores([x], draft, subs)[0]
     expect(s.points).toBe(0)
-    expect(s.max).toBe(55)
+    expect(s.max).toBe(1355)
     expect(s.incorrect).toBe(1)
   })
 

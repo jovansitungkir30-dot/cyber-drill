@@ -2,7 +2,8 @@
 // hash + salt hanya hidup di sisi backend (lihat ChallengeSecret di local.ts / tabel ctf_challenge_secrets di Supabase).
 
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'critical'
-export type SubmissionStatus = 'accepted' | 'incorrect' | 'already_solved'
+/** pending = flag benar, menunggu persetujuan GRC (belum ada poin); rejected = ditolak GRC. */
+export type SubmissionStatus = 'accepted' | 'incorrect' | 'already_solved' | 'pending' | 'rejected'
 export type DrillStatus = 'not_started' | 'running' | 'paused' | 'ended'
 export type ScenarioStatus = 'planned' | 'active' | 'completed'
 export type AttackType = 'rce' | 'lfi' | 'xss'
@@ -119,7 +120,7 @@ export const SEVERITY_LABEL: Record<FindingSeverity, string> = { low: 'Low', med
 export const SEVERITIES: FindingSeverity[] = ['low', 'medium', 'high', 'critical']
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', medium: 'Medium', hard: 'Hard', critical: 'Critical' }
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard', 'critical']
-export const SUBMISSION_LABEL: Record<SubmissionStatus, string> = { accepted: 'Accepted', incorrect: 'Incorrect', already_solved: 'Already Solved' }
+export const SUBMISSION_LABEL: Record<SubmissionStatus, string> = { accepted: 'Accepted', incorrect: 'Incorrect', already_solved: 'Already Solved', pending: 'Menunggu GRC', rejected: 'Ditolak GRC' }
 export const DRILL_LABEL: Record<DrillStatus, string> = { not_started: 'Belum dimulai', running: 'Berjalan', paused: 'Dijeda', ended: 'Selesai' }
 export const SCENARIO_STATUS_LABEL: Record<ScenarioStatus, string> = { planned: 'Direncanakan', active: 'Aktif', completed: 'Selesai' }
 export const ATTACK_LABEL: Record<AttackType, string> = { rce: 'Remote Code Execution', lfi: 'Local File Inclusion', xss: 'Cross-Site Scripting' }

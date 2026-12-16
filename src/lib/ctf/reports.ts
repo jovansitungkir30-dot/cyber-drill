@@ -15,7 +15,7 @@ export function buildReport(d: Dataset, c: CtfDataset) {
   const teamName = (id: string) => d.teams.find((t) => t.id === id)?.name ?? '-'
   const accepted = c.submissions.filter((s) => s.status === 'accepted').length
   const incorrect = c.submissions.filter((s) => s.status === 'incorrect').length
-  const dup = c.submissions.length - accepted - incorrect
+  const dup = c.submissions.filter((s) => s.status === 'already_solved').length
   const published = c.challenges.filter((x) => x.published)
   return {
     ranked, teams, teamName,

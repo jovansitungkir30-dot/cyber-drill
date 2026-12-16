@@ -57,6 +57,10 @@ export const supabaseCtf: CtfBackend = {
     return data as Finding
   },
 
+  async reviewSubmission(id, approve) {
+    rpcFail((await sb().rpc('ctf_review_submission', { p_id: id, p_approve: approve })).error)
+  },
+
   async reviewFinding(id, review) {
     rpcFail((await sb().rpc('ctf_review_finding', { p_id: id, p_status: review.status, p_points: review.points, p_note: review.note })).error)
   },

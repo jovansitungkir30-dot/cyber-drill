@@ -50,7 +50,7 @@ function ChallengeDialog({ ch, onClose }: { ch: Challenge; onClose: () => void }
       }
       const r = await mutateCtf(() => ctfBackend.submitFlag(ch.id, flag))
       setOutcome({ kind: r.status, text: r.message })
-      toast(r.status === 'incorrect' ? 'error' : 'success', r.status === 'accepted' ? `Accepted · +${r.points} poin` : r.status === 'incorrect' ? 'Incorrect Flag' : 'Already Solved')
+      toast(r.status === 'incorrect' ? 'error' : 'success', r.status === 'accepted' ? `Accepted · +${r.points} poin` : r.status === 'pending' ? 'Flag benar · menunggu persetujuan GRC' : r.status === 'incorrect' ? 'Incorrect Flag' : 'Already Solved')
       if (r.status !== 'incorrect') setFlag('')
     } catch (err) {
       setOutcome({ kind: 'error', text: errMessage(err) })
@@ -58,6 +58,7 @@ function ChallengeDialog({ ch, onClose }: { ch: Challenge; onClose: () => void }
   }
 
   const tone = outcome?.kind === 'accepted' ? 'border-success/40 bg-success/10 text-success'
+    : outcome?.kind === 'pending' ? 'border-primary/40 bg-primary/10 text-primary'
     : outcome?.kind === 'already_solved' ? 'border-warning/40 bg-warning/10 text-warning' : 'border-destructive/40 bg-destructive/10 text-destructive'
 
   return (

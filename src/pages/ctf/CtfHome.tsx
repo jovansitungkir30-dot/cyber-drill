@@ -10,8 +10,8 @@ import { DRILL_LABEL, type SubmissionStatus } from '@/lib/ctf/types'
 import { fmtNum, fmtPct } from '@/lib/scoring'
 import { cn, fmtRelative } from '@/lib/utils'
 
-const VERB: Record<SubmissionStatus, string> = { accepted: 'menyelesaikan', incorrect: 'salah flag di', already_solved: 'mengirim ulang' }
-const DOT: Record<SubmissionStatus, string> = { accepted: 'bg-success', incorrect: 'bg-destructive', already_solved: 'bg-warning' }
+const VERB: Record<SubmissionStatus, string> = { accepted: 'menyelesaikan', incorrect: 'salah flag di', already_solved: 'mengirim ulang', pending: 'mengirim flag benar (menunggu GRC) di', rejected: 'ditolak GRC di' }
+const DOT: Record<SubmissionStatus, string> = { accepted: 'bg-success', incorrect: 'bg-destructive', already_solved: 'bg-warning', pending: 'bg-primary', rejected: 'bg-destructive' }
 
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (

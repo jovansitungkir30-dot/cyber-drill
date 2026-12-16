@@ -10,7 +10,7 @@ import { buildCtfSeed } from './seed'
 import type { CtfBackend, DrillAction } from './backend-types'
 import { canReviewFindings, canSubmitFindings } from '../types'
 
-const KEY = 'cds.ctf.v4'
+const KEY = 'cds.ctf.v5'
 const MAX_ATTACHMENT = 100_000
 
 interface Secret { salt: string; hash: string }
@@ -155,7 +155,7 @@ export const localCtf: CtfBackend = {
     const wait = rateLimitWait(mine, challengeId, now)
     if (wait > 0) throw new AppError(`Terlalu banyak percobaan salah. Coba lagi dalam ${wait} detik.`)
 
-    const record = (status: 'accepted' | 'incorrect' | 'already_solved') => {
+    const record = (status: 'pending' | 'incorrect' | 'already_solved') => {
       db.data.submissions.push({ id: localDb.newId(), challenge_id: challengeId, participant_id: pid, status, at: new Date(now).toISOString() })
       writeDb(db)
     }
@@ -164,16 +164,38 @@ export const localCtf: CtfBackend = {
       record('already_solved')
       return { status: 'already_solved', message: 'Challenge ini sudah Anda selesaikan. Tidak ada poin tambahan.', points: 0 }
     }
+    if (mine.some((s) => s.challenge_id === challengeId && s.status === 'pending')) {
+      record('already_solved')
+      return { status: 'already_solved', message: 'Flag Anda untuk challenge ini sudah benar dan sedang menunggu persetujuan GRC.', points: 0 }
+    }
     const secret = need(db.secrets[challengeId], 'Flag challenge belum dikonfigurasi.')
     const ok = safeEqual(await hashFlag(secret.salt, normalizeFlag(flag)), secret.hash)
-    record(ok ? 'accepted' : 'incorrect')
+    record(ok ? 'pending' : 'incorrect')
     if (!ok) return { status: 'incorrect', message: 'Incorrect Flag. Coba lagi.', points: 0 }
     localDb.log(mdb, u, {
       entity: 'solves', entity_id: challengeId, action: 'insert', participant_id: pid, vulnerability_id: null, before: null,
-      after: { challenge: ch.code, points: ch.points, participant: part.name },
+      after: { challenge: ch.code, points: ch.points, participant: part.name, status: 'pending' },
     })
     localDb.write(mdb)
-    return { status: 'accepted', message: `Accepted! +${ch.points} poin.`, points: ch.points }
+    return { status: 'pending', message: `Flag benar! Menunggu persetujuan GRC — +${ch.points} poin setelah disetujui.`, points: 0 }
+  },
+
+  async reviewSubmission(id: string, approve: boolean) {
+    await delay()
+    const mdb = localDb.read()
+    const u = localDb.currentUser(mdb)
+    if (!canReviewFindings(u.role)) throw new AppError('Hanya GRC atau Administrator yang dapat menyetujui submission.')
+    const db = await readDb()
+    assertEditable(db)
+    const s = need(db.data.submissions.find((x) => x.id === id), 'Submission tidak ditemukan.')
+    if (s.status !== 'pending') throw new AppError('Submission ini sudah diproses.')
+    if (approve && db.data.submissions.some((x) => x.participant_id === s.participant_id && x.challenge_id === s.challenge_id && x.status === 'accepted'))
+      throw new AppError('Peserta ini sudah memiliki submission yang disetujui untuk challenge tersebut.')
+    s.status = approve ? 'accepted' : 'rejected'
+    writeDb(db)
+    localDb.log(mdb, u, { entity: 'solves', entity_id: s.challenge_id, action: 'update', participant_id: s.participant_id, vulnerability_id: null,
+      before: { status: 'pending' }, after: { status: s.status } })
+    localDb.write(mdb)
   },
 
   async verifyFlag(challengeId, flag) {

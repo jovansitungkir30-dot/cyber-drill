@@ -103,9 +103,13 @@ create table if not exists public.ctf_submissions (
   id uuid primary key default gen_random_uuid(),
   challenge_id uuid not null references public.ctf_challenges(id) on delete cascade,
   participant_id uuid not null references public.participants(id) on delete cascade,
-  status text not null check (status in ('accepted','incorrect','already_solved')),
+  status text not null check (status in ('accepted','incorrect','already_solved','pending','rejected')),
   at timestamptz not null default now()
 );
+-- Database lama: perluas constraint status (pending = menunggu GRC, rejected = ditolak GRC).
+alter table public.ctf_submissions drop constraint if exists ctf_submissions_status_check;
+alter table public.ctf_submissions add constraint ctf_submissions_status_check
+  check (status in ('accepted','incorrect','already_solved','pending','rejected'));
 create index if not exists ctf_sub_part_idx on public.ctf_submissions (participant_id, at desc);
 create index if not exists ctf_sub_chal_idx on public.ctf_submissions (challenge_id);
 -- Satu challenge hanya memberi poin satu kali per peserta (dijamin level database).
@@ -264,22 +268,49 @@ begin
     insert into ctf_submissions (challenge_id, participant_id, status) values (p_challenge, v_part.id, 'already_solved');
     return jsonb_build_object('status', 'already_solved', 'message', 'Challenge ini sudah Anda selesaikan. Tidak ada poin tambahan.', 'points', 0);
   end if;
+  if exists (select 1 from ctf_submissions where participant_id = v_part.id and challenge_id = p_challenge and status = 'pending') then
+    insert into ctf_submissions (challenge_id, participant_id, status) values (p_challenge, v_part.id, 'already_solved');
+    return jsonb_build_object('status', 'already_solved', 'message', 'Flag Anda untuk challenge ini sudah benar dan sedang menunggu persetujuan GRC.', 'points', 0);
+  end if;
 
   select * into v_sec from ctf_challenge_secrets where challenge_id = p_challenge;
   if not found then raise exception 'Flag challenge belum dikonfigurasi.'; end if;
   v_ok := encode(digest(v_sec.salt || ':' || btrim(p_flag), 'sha256'), 'hex') = v_sec.flag_hash;
 
   insert into ctf_submissions (challenge_id, participant_id, status)
-  values (p_challenge, v_part.id, case when v_ok then 'accepted' else 'incorrect' end);
+  values (p_challenge, v_part.id, case when v_ok then 'pending' else 'incorrect' end);
 
   if not v_ok then
     return jsonb_build_object('status', 'incorrect', 'message', 'Incorrect Flag. Coba lagi.', 'points', 0);
   end if;
   insert into audit_log (actor_id, actor_name, entity, entity_id, action, participant_id, after)
   values (auth.uid(), v_prof.full_name, 'solves', p_challenge::text, 'insert', v_part.id,
-          jsonb_build_object('challenge', v_ch.code, 'points', v_ch.points, 'participant', v_part.name));
-  return jsonb_build_object('status', 'accepted', 'message', 'Accepted! +' || v_ch.points || ' poin.', 'points', v_ch.points);
+          jsonb_build_object('challenge', v_ch.code, 'points', v_ch.points, 'participant', v_part.name, 'status', 'pending'));
+  return jsonb_build_object('status', 'pending', 'message', 'Flag benar! Menunggu persetujuan GRC — +' || v_ch.points || ' poin setelah disetujui.', 'points', 0);
 end $$;
+
+-- GRC (atau admin) menyetujui/menolak flag benar berstatus pending. Poin dihitung hanya dari status accepted.
+create or replace function public.ctf_review_submission(p_id uuid, p_approve boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_prof profiles; v_state ctf_state; v_s ctf_submissions;
+begin
+  select * into v_prof from profiles where id = auth.uid() and active and role in ('admin','grc');
+  if not found then raise exception 'Hanya GRC atau Administrator yang dapat menyetujui submission.'; end if;
+  select * into v_state from ctf_state where id = 1;
+  if v_state.status = 'ended' then raise exception 'Drill sudah berakhir. Skor dibekukan.'; end if;
+  select * into v_s from ctf_submissions where id = p_id for update;
+  if not found then raise exception 'Submission tidak ditemukan.'; end if;
+  if v_s.status <> 'pending' then raise exception 'Submission ini sudah diproses.'; end if;
+  if p_approve and exists (select 1 from ctf_submissions where participant_id = v_s.participant_id and challenge_id = v_s.challenge_id and status = 'accepted') then
+    raise exception 'Peserta ini sudah memiliki submission yang disetujui untuk challenge tersebut.';
+  end if;
+  update ctf_submissions set status = case when p_approve then 'accepted' else 'rejected' end where id = p_id;
+  insert into audit_log (actor_id, actor_name, entity, entity_id, action, participant_id, before, after)
+  values (auth.uid(), v_prof.full_name, 'solves', v_s.challenge_id::text, 'update', v_s.participant_id,
+          jsonb_build_object('status', 'pending'), jsonb_build_object('status', case when p_approve then 'accepted' else 'rejected' end));
+end $$;
+revoke all on function public.ctf_review_submission(uuid, boolean) from public, anon;
+grant execute on function public.ctf_review_submission(uuid, boolean) to authenticated;
 
 -- Verifikasi flag oleh admin: tidak mencatat submission dan tidak memberi poin.
 create or replace function public.ctf_verify_flag(p_challenge uuid, p_flag text) returns boolean

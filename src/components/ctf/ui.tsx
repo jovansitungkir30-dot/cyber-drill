@@ -17,8 +17,10 @@ const SUB_STYLE: Record<SubmissionStatus, string> = {
   accepted: 'border-success/30 bg-success/15 text-success',
   incorrect: 'border-destructive/30 bg-destructive/15 text-destructive',
   already_solved: 'border-warning/30 bg-warning/15 text-warning',
+  pending: 'border-primary/30 bg-primary/10 text-primary',
+  rejected: 'border-destructive/30 bg-destructive/15 text-destructive',
 }
-const SUB_ICON = { accepted: CheckCircle2, incorrect: XCircle, already_solved: Flag }
+const SUB_ICON = { accepted: CheckCircle2, incorrect: XCircle, already_solved: Flag, pending: Flag, rejected: XCircle }
 export function SubmissionBadge({ status }: { status: SubmissionStatus }) {
   const Icon = SUB_ICON[status]
   return <Badge className={SUB_STYLE[status]}><Icon className="h-3 w-3" />{SUBMISSION_LABEL[status]}</Badge>

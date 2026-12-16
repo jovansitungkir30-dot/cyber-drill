@@ -125,8 +125,8 @@ export interface SeedSecret { challenge_id: string; salt: string; flag: string }
 
 /** pola[participant][challenge urutan spec]: 1 = solved, x = hanya percobaan salah, 0 = belum mencoba. */
 const PATTERNS = [
-  '1110100000', '1100000000', '0010001000', '1'.repeat(10),      // Pentest: Albryan, Arsito, Alvino, Angelica
-  '0010000', 'x0000000', '1101100', '1'.repeat(8),                // SOC: Jovan, Johanes, Joshua, Jonathan
+  '1110100000', '1100000000', '001000p0p0', '1'.repeat(10),      // Pentest: Albryan, Arsito, Alvino, Angelica
+  '0010000', 'x0000000', '11011p0', '1'.repeat(8),                // SOC: Jovan, Johanes, Joshua, Jonathan
   '', '', '', '',                                                // GRC: reviewer temuan, tidak mengerjakan challenge
 ]
 
@@ -172,6 +172,7 @@ export function buildCtfSeed(nowMs: number): { data: CtfDataset; secrets: SeedSe
       const solveAt = startMs + (20 + ((pi * 47 + ci * 83) % 440)) * 60_000
       const wrong = ch === 'x' ? 4 : (pi + ci) % 4
       for (let w = 0; w < wrong; w++) push(c, pid, 'incorrect', solveAt - (wrong - w) * (45_000 + ((pi + w) % 3) * 20_000))
+      if (ch === 'p') push(c, pid, 'pending', solveAt)
       if (ch === '1') {
         push(c, pid, 'accepted', solveAt)
         if ((pi + ci) % 5 === 0) push(c, pid, 'already_solved', solveAt + 6 * 60_000)

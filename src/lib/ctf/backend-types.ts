@@ -8,6 +8,8 @@ export interface CtfBackend {
   submitFlag(challengeId: string, flag: string): Promise<SubmitResult>
   /** Admin (verifikator): cek kebenaran flag TANPA mencatat submission atau memberi poin. */
   verifyFlag(challengeId: string, flag: string): Promise<boolean>
+  /** GRC (atau admin): setujui atau tolak flag benar yang berstatus pending. Poin baru dihitung setelah disetujui. */
+  reviewSubmission(id: string, approve: boolean): Promise<void>
   /** Tim Pentest mengajukan temuan kerentanan baru/zero-day. Dengan `id` milik sendiri berstatus need_info = revisi & ajukan ulang. */
   submitFinding(input: FindingInput, id?: string): Promise<Finding>
   /** Admin (verifikator): terima (dengan poin bonus), tolak, atau minta info tambahan. */

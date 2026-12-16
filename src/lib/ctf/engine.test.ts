@@ -39,6 +39,13 @@ describe('skor CTF', () => {
     expect(s.incorrect).toBe(1)
   })
 
+  it('flag pending (menunggu GRC) belum memberi poin; setelah disetujui baru dihitung, rejected tidak', () => {
+    const pending = [sub(x.id, rce.id, 'pending', '2026-12-10T08:00:00Z')]
+    expect(computeScores([x], ctf.challenges, pending)[0].points).toBe(0)
+    expect(computeScores([x], ctf.challenges, [{ ...pending[0], status: 'accepted' }])[0].points).toBe(50)
+    expect(computeScores([x], ctf.challenges, [{ ...pending[0], status: 'rejected' }])[0].points).toBe(0)
+  })
+
   it('perubahan bobot poin langsung mengubah skor', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z')]
     const heavier = ctf.challenges.map((c) => (c.id === rce.id ? { ...c, points: 40 } : c))

@@ -1,11 +1,12 @@
 import { effectivePoints, isRelevant } from '../scoring'
-import { buildSeed, SEED_PASSWORDS } from '../seed'
+import { isTeamRole, type Role } from '../types'
+import { buildSeed, SEED_PASSWORDS, seedParticipantUsers } from '../seed'
 import type {
   AuditEntry, Dataset, Evaluation, EvaluationInput, Participant, Profile, Settings, Vulnerability,
 } from '../types'
 import { AppError, type Backend, type EntityMap, type EntityName } from './types'
 
-const DB_KEY = 'cds.db.v1'
+const DB_KEY = 'cds.db.v2'
 const SESSION_KEY = 'cds.session.v1'
 
 interface LocalUser extends Profile { password: string }
@@ -19,14 +20,33 @@ function seedDb(): LocalDb {
   const { profiles, ...rest } = buildSeed()
   return {
     ...rest,
-    users: profiles.map((p) => ({ ...p, password: p.role === 'admin' ? SEED_PASSWORDS.admin : SEED_PASSWORDS.evaluator })),
+    users: [...profiles, ...seedParticipantUsers(rest.participants)].map((p) => ({ ...p, password: SEED_PASSWORDS[p.role] })),
   }
 }
 
 function read(): LocalDb {
   const raw = localStorage.getItem(DB_KEY)
   if (raw) {
-    try { return JSON.parse(raw) as LocalDb } catch { /* fallthrough: reseed */ }
+    try {
+      const db = JSON.parse(raw) as LocalDb
+      // Migrasi: DB lama (sebelum modul CTF) belum punya akun peserta.
+      // Migrasi role lama 'participant' → role tim sesuai divisi peserta.
+      for (const u of db.users) {
+        if ((u.role as string) === 'participant') {
+          const t = db.teams.find((x) => x.id === db.participants.find((p) => p.id === u.participant_id)?.team_id)
+          u.role = (t?.code ?? 'pentest') as Role
+        }
+      }
+      // Migrasi ke 4 role: hapus role evaluator & akun demo per-peserta lama, pastikan tiga akun tim ada.
+      const before = db.users.length
+      db.users = db.users.filter((u) => (u.role as string) !== 'evaluator' && !/^(pt|mn|gr)-\d+@cyberdrill\.local$/.test(u.email))
+      let changed = db.users.length !== before
+      for (const u of seedParticipantUsers(db.participants)) {
+        if (!db.users.some((x) => x.email === u.email)) { db.users.push({ ...u, password: SEED_PASSWORDS[u.role] }); changed = true }
+      }
+      if (changed) localStorage.setItem(DB_KEY, JSON.stringify(db))
+      return db
+    } catch { /* fallthrough: reseed */ }
   }
   const db = seedDb()
   localStorage.setItem(DB_KEY, JSON.stringify(db))
@@ -84,9 +104,11 @@ export const localBackend: Backend = {
     const partTeam = new Map(db.participants.map((p) => [p.id, p.team_id]))
     return {
       teams: db.teams, participants: db.participants, vulnerabilities: db.vulnerabilities,
-      evaluations: db.evaluations, settings: db.settings, profiles: db.users.map(stripPw),
+      evaluations: db.evaluations, settings: db.settings,
+      // Peserta hanya melihat profilnya sendiri; daftar akun lain tidak relevan baginya.
+      profiles: db.users.filter((x) => !isTeamRole(u.role) || x.id === u.id).map(stripPw),
       // Evaluator hanya melihat riwayat penilaian untuk tim yang menjadi tanggung jawabnya.
-      audit: u.role === 'admin' ? db.audit
+      audit: u.role === 'admin' ? db.audit : isTeamRole(u.role) ? []
         : db.audit.filter((a) => a.entity === 'evaluations' && a.participant_id && myTeams.has(partTeam.get(a.participant_id) ?? '')),
     }
   },
@@ -152,6 +174,7 @@ export const localBackend: Backend = {
     await delay()
     const db = read()
     const u = currentUser(db)
+    if (isTeamRole(u.role)) throw new AppError('Peserta tidak dapat memberi penilaian.')
     // Validasi semua dulu agar penyimpanan atomik (semua atau tidak sama sekali).
     const prepared = items.map((it) => {
       const p = db.participants.find((x) => x.id === it.participant_id)
@@ -208,8 +231,13 @@ export const localBackend: Backend = {
   },
 }
 
+/** Akses DB lokal untuk modul CTF (sesi, peran, audit). */
+export const localDb = { read, write, currentUser, requireAdmin, log, now, newId }
+export type { LocalUser, LocalDb }
+
 /** Mengembalikan data demo ke kondisi awal (hanya mode lokal). */
 export function resetLocalDemo() {
+  localStorage.removeItem('cds.ctf.v2')
   localStorage.removeItem(DB_KEY)
   localStorage.removeItem(SESSION_KEY)
 }

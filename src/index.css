@@ -29,6 +29,17 @@
 }
 
 @layer components {
-  .label-mono { @apply font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground; }
+  .label-mono { @apply text-xs font-medium text-muted-foreground; }
   .num { @apply font-mono tabular-nums; }
+}
+
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.podium-rise { transform-origin: bottom; animation: rise 700ms cubic-bezier(.2,.8,.2,1) both; }
+.feed-new { animation: fade-in 400ms ease-out both; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+.orbit-spin { animation: orbit 60s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .podium-rise, .feed-new, .orbit-spin { animation: none; }
+  * { scroll-behavior: auto !important; }
 }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AppProvider } from './context/AppContext'
+import { CtfProvider } from './context/CtfContext'
 import { ToastProvider } from './components/ui/toast'
 import './index.css'
 
@@ -11,7 +12,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <ToastProvider>
         <AppProvider>
-          <App />
+          <CtfProvider>
+            <App />
+          </CtfProvider>
         </AppProvider>
       </ToastProvider>
     </BrowserRouter>

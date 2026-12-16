@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { isTeamRole } from '../types'
 import { effectivePoints } from '../scoring'
 import { DEFAULT_SETTINGS, type AuditEntry, type Dataset, type Evaluation, type Profile, type Settings } from '../types'
 import { AppError, type Backend, type EntityMap, type EntityName } from './types'
@@ -8,7 +9,8 @@ export const supabaseConfigured = Boolean(import.meta.env.VITE_SUPABASE_URL && i
 let client: SupabaseClient | null = null
 const sb = () => (client ??= createClient(import.meta.env.VITE_SUPABASE_URL as string, import.meta.env.VITE_SUPABASE_ANON_KEY as string))
 
-function fail(err: { message: string; code?: string } | null): void {
+export const supabaseClient = sb
+export function fail(err: { message: string; code?: string } | null): void {
   if (!err) return
   if (err.code === '23505') throw new AppError('Data duplikat: kode/ID sudah digunakan atau penilaian sudah ada.')
   if (err.code === '23503') throw new AppError('Data masih dipakai oleh data lain dan tidak dapat dihapus.')
@@ -77,6 +79,7 @@ export const supabaseBackend: Backend = {
       const p = row as Profile
       const { error } = await sb().from('profiles').update({
         full_name: p.full_name, role: p.role, team_ids: p.team_ids, active: p.active,
+        participant_id: isTeamRole(p.role) ? p.participant_id ?? null : null,
       }).eq('id', p.id)
       return fail(error)
     }

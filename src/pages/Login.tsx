@@ -1,9 +1,8 @@
-import { ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useApp } from '@/context/AppContext'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/form'
-import { SEED_ADMIN, SEED_EVALUATORS, SEED_PASSWORDS } from '@/lib/seed'
+import { SEED_ADMIN, SEED_PASSWORDS, SEED_TEAM_ACCOUNTS } from '@/lib/seed'
 import { errMessage } from '@/lib/utils'
 
 export default function Login() {
@@ -37,23 +36,30 @@ export default function Login() {
   }
 
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <div className="relative hidden flex-col justify-between overflow-hidden border-r bg-card p-12 lg:flex">
-        <div className="relative flex items-center gap-2.5"><ShieldCheck className="h-6 w-6 text-primary" /><span className="font-semibold">Cyber Drill Scoring System</span></div>
-        <div className="relative max-w-md">
-          <p className="label-mono mb-3">Pusat evaluasi</p>
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight">Penilaian Cyber Drill yang terpusat, transparan, dan terdokumentasi.</h1>
-          <p className="mt-4 text-sm text-muted-foreground">Penetration Testing · Monitoring · Audit/GRC. Skor, peringkat, dan riwayat perubahan diperbarui langsung setiap kali penilaian disimpan.</p>
+    <div className="relative grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: 'url(/brand/bg-gedung.jpg)' }} />
+        <div className="absolute inset-0 bg-gradient-to-r from-background/35 via-background/60 to-background/92" />
+      </div>
+      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/5 p-12 lg:flex">
+        <div className="relative flex items-center gap-2.5"><img src="/brand/pusdatik-sm.png" alt="" className="h-7 w-7" /><span className="text-sm font-semibold">Cyber Drill Arena</span></div>
+
+        <div className="relative mx-auto flex max-w-md flex-col items-center text-center">
+          <div className="relative mb-9 h-[300px] w-[300px]">
+            <div className="absolute -inset-10 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.06),transparent_65%)]" aria-hidden />
+            <img src="/brand/pusdatik.png" alt="Logo Pusdatik BSSN" className="relative h-full w-full select-none drop-shadow-[0_12px_40px_rgba(0,0,0,0.55)]" draggable={false} />
+          </div>
+          <h1 className="text-[34px] font-semibold leading-[1.1] tracking-tight">Cyber Drill Arena</h1>
         </div>
-        <img src="/mascot/cape.png" alt="" className="pointer-events-none absolute -bottom-4 right-4 hidden w-[440px] select-none xl:block" draggable={false} />
-        <p className="num relative text-xs text-muted-foreground">v1.0</p>
+
+        <span />
       </div>
 
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-sm space-y-6">
+      <div className="relative flex items-center justify-center p-6">
+        <div className="w-full max-w-sm space-y-6 rounded-xl border border-white/5 bg-background/40 p-6 backdrop-blur-md">
+          <img src="/brand/pusdatik-sm.png" alt="Pusdatik BSSN" className="mx-auto h-16 w-16 lg:hidden" />
           <div>
-            <h2 className="text-xl font-semibold">{signup ? 'Daftar akun evaluator' : 'Masuk'}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{signup ? 'Akun baru perlu diaktifkan administrator.' : 'Gunakan akun administrator atau evaluator.'}</p>
+            <h2 className="text-xl font-semibold">{signup ? 'Daftar akun' : 'Masuk'}</h2>
           </div>
           <form onSubmit={submit} className="space-y-4" noValidate>
             {signup && <Field label="Nama lengkap"><Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>}
@@ -69,18 +75,17 @@ export default function Login() {
             </button>
           )}
           {mode === 'local' && (
-            <div className="rounded-lg border bg-card p-4">
-              <p className="label-mono mb-2">Akun demo (klik untuk mengisi)</p>
+            <div className="rounded-lg border bg-card/70 p-4 backdrop-blur-md">
+              <p className="label-mono mb-2">Akun demo</p>
               <div className="space-y-1.5">
                 {[{ l: 'Administrator', e: SEED_ADMIN.email, p: SEED_PASSWORDS.admin },
-                  ...SEED_EVALUATORS.map((x) => ({ l: x.full_name, e: x.email, p: SEED_PASSWORDS.evaluator }))].map((a) => (
+                  ...SEED_TEAM_ACCOUNTS.map((x) => ({ l: x.full_name, e: x.email, p: SEED_PASSWORDS[x.role] }))].map((a) => (
                   <button key={a.e} type="button" onClick={() => { setEmail(a.e); setPassword(a.p) }}
                     className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs hover:bg-muted">
                     <span className="font-medium">{a.l}</span><span className="num text-muted-foreground">{a.e}</span>
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">Mode demo menyimpan data di browser. Atur <code className="num">VITE_SUPABASE_URL</code> untuk memakai Supabase.</p>
             </div>
           )}
         </div>

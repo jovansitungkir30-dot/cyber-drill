@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export const Card = ({ className, ...p }: HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('rounded-lg border bg-card', className)} {...p} />
+  <div className={cn('rounded-lg border bg-card/80 backdrop-blur-sm', className)} {...p} />
 )
 
 export function CardHeader({ title, description, action, className }: {

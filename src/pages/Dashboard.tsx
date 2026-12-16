@@ -1,7 +1,7 @@
 import { Activity, Bug, CheckCircle2, Gauge, Medal, Target, Users, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { StatCard } from '@/components/StatCard'
+import { StatCard, StatGrid } from '@/components/StatCard'
 import { Card, CardBody, CardHeader } from '@/components/ui/card'
 import { Progress, EmptyState, PageHeader } from '@/components/ui/misc'
 import { useApp } from '@/context/AppContext'
@@ -23,7 +23,7 @@ export default function Dashboard() {
     <>
       <PageHeader title="Dashboard" mascot="monitor" description="Ringkasan performa seluruh peserta Cyber Drill secara real-time." />
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <StatGrid>
         <StatCard label="Peserta aktif" value={stats.participants} icon={<UserRound className="h-4 w-4" />} sub={`${d.participants.length} terdaftar`} />
         <StatCard label="Tim" value={d.teams.length} icon={<Users className="h-4 w-4" />} />
         <StatCard label="Kerentanan aktif" value={activeVulns.length} icon={<Bug className="h-4 w-4" />} sub={`${d.vulnerabilities.length - activeVulns.length} nonaktif`} />
@@ -34,7 +34,7 @@ export default function Dashboard() {
           sub={top ? `${top.participant.name} · ${fmtPct(top.pct)}` : 'Belum ada data'} />
         <StatCard label="Tingkat penyelesaian" value={fmtPct(stats.completionRate)} icon={<CheckCircle2 className="h-4 w-4" />} sub="Penilaian berstatus Completed" />
         <StatCard label="Total penilaian" value={d.evaluations.length} icon={<Activity className="h-4 w-4" />} sub="Tercatat di database" />
-      </div>
+      </StatGrid>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>

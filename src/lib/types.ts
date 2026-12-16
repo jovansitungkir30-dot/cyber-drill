@@ -1,4 +1,11 @@
-export type Role = 'admin' | 'evaluator'
+/** Empat role: administrator (verifikator semua fitur) dan tiga role tim (kode = kode tim) yang hanya mengakses fitur submit divisinya. */
+export type TeamRole = 'pentest' | 'monitoring' | 'grc'
+export type Role = 'admin' | TeamRole
+export const TEAM_ROLES: TeamRole[] = ['pentest', 'monitoring', 'grc']
+export const isTeamRole = (r: Role | undefined | null): r is TeamRole => !!r && (TEAM_ROLES as string[]).includes(r)
+export const ROLE_LABEL: Record<Role, string> = {
+  admin: 'Administrator', pentest: 'Penetration Tester', monitoring: 'Security Operation Center', grc: 'Governance, Risk, and Compliance',
+}
 export type EvalStatus = 'not_started' | 'in_progress' | 'completed' | 'failed'
 export type ScoringMode = 'binary' | 'partial'
 export type ParticipantStatus = 'active' | 'absent' | 'withdrawn'
@@ -19,6 +26,8 @@ export interface Profile {
   role: Role
   /** Tim yang menjadi tanggung jawab evaluator (admin mengakses semua tim). */
   team_ids: string[]
+  /** Hanya role tim: peserta CTF yang diwakili akun ini. */
+  participant_id?: string | null
   active: boolean
 }
 

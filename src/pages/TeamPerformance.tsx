@@ -26,7 +26,6 @@ export default function TeamPerformance() {
           <div className="grid gap-4 md:grid-cols-3">
             {stats.map((s) => (
               <Card key={s.team.id} className="overflow-hidden">
-                <div className="h-0.5" style={{ background: s.team.color }} />
                 <CardBody className="space-y-4">
                   <div className="flex items-start justify-between gap-2">
                     <div><h3 className="font-semibold">{s.team.name}</h3><p className="num text-xs text-muted-foreground">{s.participants} peserta aktif</p></div>

@@ -133,7 +133,7 @@ export default function Scoring() {
                     <li key={p.id}>
                       <button onClick={() => select(p.id)} aria-current={p.id === selectedId}
                         className={cn('flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/50', p.id === selectedId && 'bg-primary/10')}>
-                        <span className="h-6 w-0.5 rounded" style={{ background: t?.color }} />
+                        <span className="h-2 w-2 rounded-full" style={{ background: t?.color }} />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium">{p.name}</span>
                           <span className="num text-xs text-muted-foreground">{p.code}</span>

@@ -1,5 +1,6 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { useApp } from '@/context/AppContext'
+import { type Role } from '@/lib/types'
 import { Layout } from '@/components/Layout'
 import { Button } from '@/components/ui/button'
 import { ErrorState, Spinner } from '@/components/ui/misc'
@@ -15,11 +16,42 @@ import Scoring from '@/pages/Scoring'
 import SettingsPage from '@/pages/Settings'
 import TeamPerformance from '@/pages/TeamPerformance'
 import Vulnerabilities from '@/pages/Vulnerabilities'
+import { CtfGate } from '@/components/ctf/CtfGate'
+import Analytics from '@/pages/ctf/Analytics'
+import ChallengeAdmin from '@/pages/ctf/ChallengeAdmin'
+import Challenges from '@/pages/ctf/Challenges'
+import Findings from '@/pages/ctf/Findings'
+import CtfHome from '@/pages/ctf/CtfHome'
+import CtfLeaderboard from '@/pages/ctf/CtfLeaderboard'
+import CtfReports from '@/pages/ctf/CtfReports'
+import DrillControl from '@/pages/ctf/DrillControl'
+import Scenarios from '@/pages/ctf/Scenarios'
+import Submissions from '@/pages/ctf/Submissions'
 import type { ReactNode } from 'react'
+
+/** Halaman submit per tim: hanya role tim yang bersangkutan, dan admin (verifikator). */
+function TeamOnly({ children }: { children: ReactNode }) {
+  const { profile } = useApp()
+  const { division } = useParams()
+  const ok = profile?.role === 'admin' || profile?.role === (division as Role)
+  return ok ? <>{children}</> : <Navigate to="/ctf" replace />
+}
+
+/** Temuan baru: Tim Pentest (pengaju) dan admin (verifikator). */
+function FindingsOnly({ children }: { children: ReactNode }) {
+  const { profile } = useApp()
+  return profile?.role === 'admin' || profile?.role === 'pentest' ? <>{children}</> : <Navigate to="/ctf" replace />
+}
 
 function AdminOnly({ children }: { children: ReactNode }) {
   const { isAdmin } = useApp()
   return isAdmin ? <>{children}</> : <Navigate to="/" replace />
+}
+
+/** Halaman penilaian hanya untuk administrator; role tim diarahkan ke Arena. */
+function StaffOnly({ children }: { children: ReactNode }) {
+  const { profile } = useApp()
+  return profile?.role === 'admin' ? <>{children}</> : <Navigate to="/ctf" replace />
 }
 
 export default function App() {
@@ -43,13 +75,26 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="leaderboard" element={<Leaderboard />} />
-        <Route path="teams" element={<TeamPerformance />} />
-        <Route path="scoring" element={<Scoring />} />
-        <Route path="participants" element={<Participants />} />
-        <Route path="participants/:id" element={<ParticipantDetail />} />
-        <Route path="vulnerabilities" element={<Vulnerabilities />} />
+        <Route index element={<StaffOnly><Dashboard /></StaffOnly>} />
+        <Route path="leaderboard" element={<StaffOnly><Leaderboard /></StaffOnly>} />
+        <Route path="teams" element={<StaffOnly><TeamPerformance /></StaffOnly>} />
+        <Route path="scoring" element={<StaffOnly><Scoring /></StaffOnly>} />
+        <Route path="participants" element={<StaffOnly><Participants /></StaffOnly>} />
+        <Route path="participants/:id" element={<StaffOnly><ParticipantDetail /></StaffOnly>} />
+        <Route path="vulnerabilities" element={<StaffOnly><Vulnerabilities /></StaffOnly>} />
+        <Route path="ctf" element={<CtfGate />}>
+          <Route index element={<CtfHome />} />
+          <Route path="challenges" element={<Navigate to="/ctf" replace />} />
+          <Route path="findings" element={<FindingsOnly><Findings /></FindingsOnly>} />
+          <Route path="submit/:division" element={<TeamOnly><Challenges /></TeamOnly>} />
+          <Route path="leaderboard" element={<CtfLeaderboard />} />
+          <Route path="scenarios" element={<Scenarios />} />
+          <Route path="analytics" element={<Analytics />} />
+          <Route path="submissions" element={<Submissions />} />
+          <Route path="manage/:division?" element={<AdminOnly><ChallengeAdmin /></AdminOnly>} />
+          <Route path="drill" element={<AdminOnly><DrillControl /></AdminOnly>} />
+          <Route path="reports" element={<AdminOnly><CtfReports /></AdminOnly>} />
+        </Route>
         <Route path="reports" element={<AdminOnly><Reports /></AdminOnly>} />
         <Route path="evaluators" element={<AdminOnly><Evaluators /></AdminOnly>} />
         <Route path="audit" element={<AdminOnly><Audit /></AdminOnly>} />

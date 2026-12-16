@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS } from './types'
 export const uid = (kind: number, n: number) =>
   `${kind.toString(16).padStart(8, '0')}-0000-4000-8000-${String(n).padStart(12, '0')}`
 
-export const SEED_PASSWORDS = { admin: 'Admin123!', evaluator: 'Evaluator123!' }
+export const SEED_PASSWORDS = { admin: 'Admin123!', pentest: 'Pentest123!', monitoring: 'Soc123!', grc: 'Grc123!' }
 
 const teams: Team[] = [
   { id: uid(1, 1), code: 'pentest', name: 'Penetration Testing', color: '#4f8dff',
@@ -34,20 +34,12 @@ const vulnerabilities: Vulnerability[] = [
 type Row = [code: string, name: string, team: string, pattern: string]
 /** pattern = status untuk VULN-A, B, C: c=Completed p=In Progress f=Failed n=Not Started */
 const rows: Row[] = [
-  ['PT-001', 'Peserta X', PT, 'cfc'], ['PT-002', 'Rizky Pratama', PT, 'ccn'], ['PT-003', 'Dewi Lestari', PT, 'pnc'],
-  ['PT-004', 'Bagas Wicaksono', PT, 'fnn'], ['PT-005', 'Anita Maharani', PT, 'ccc'],
-  ['MN-001', 'Peserta Y', MN, 'nnc'], ['MN-002', 'Fajar Nugroho', MN, 'cnn'], ['MN-003', 'Sinta Rahayu', MN, 'ccp'],
-  ['MN-004', 'Hendra Saputra', MN, 'pfc'], ['MN-005', 'Lestari Wulandari', MN, 'cnc'],
-  ['GR-001', 'Peserta Z', GR, 'ccn'], ['GR-002', 'Maya Anggraini', GR, 'nfn'], ['GR-003', 'Doni Kurniawan', GR, 'cnc'],
-  ['GR-004', 'Putri Ayu', GR, 'ppn'], ['GR-005', 'Eko Prasetyo', GR, 'ncc'],
+  ['PT-001', 'Albryan', PT, 'cfc'], ['PT-002', 'Arsito', PT, 'ccn'], ['PT-003', 'Alvino', PT, 'pnc'], ['PT-004', 'Angelica', PT, 'ccc'],
+  ['MN-001', 'Jovan', MN, 'nnc'], ['MN-002', 'Johanes', MN, 'cnn'], ['MN-003', 'Joshua', MN, 'ccp'], ['MN-004', 'Jonathan', MN, 'pfc'],
+  ['GR-001', 'Aulia', GR, 'ccn'], ['GR-002', 'Rahma', GR, 'nfn'], ['GR-003', 'Husni', GR, 'cnc'], ['GR-004', 'Elok', GR, 'ncc'],
 ]
 const STATUS: Record<string, EvalStatus> = { c: 'completed', p: 'in_progress', f: 'failed', n: 'not_started' }
 
-export const SEED_EVALUATORS: Profile[] = [
-  { id: uid(5, 1), email: 'eval.pentest@cyberdrill.local', full_name: 'Evaluator Pentest', role: 'evaluator', team_ids: [PT], active: true },
-  { id: uid(5, 2), email: 'eval.monitoring@cyberdrill.local', full_name: 'Evaluator Monitoring', role: 'evaluator', team_ids: [MN], active: true },
-  { id: uid(5, 3), email: 'eval.grc@cyberdrill.local', full_name: 'Evaluator GRC', role: 'evaluator', team_ids: [GR], active: true },
-]
 export const SEED_ADMIN: Profile = {
   id: uid(5, 0), email: 'admin@cyberdrill.local', full_name: 'Administrator', role: 'admin', team_ids: [], active: true,
 }
@@ -60,8 +52,8 @@ export function buildSeed(): Dataset {
   const audit: AuditEntry[] = []
   const base = Date.UTC(2026, 11, 10, 8, 0, 0)
 
-  rows.forEach(([, , team, pattern], pi) => {
-    const evaluator = SEED_EVALUATORS.find((e) => e.team_ids.includes(team))!
+  rows.forEach(([, , , pattern], pi) => {
+    const evaluator = SEED_ADMIN
     pattern.split('').forEach((ch, vi) => {
       const status = STATUS[ch]
       if (status === 'not_started') return
@@ -87,7 +79,21 @@ export function buildSeed(): Dataset {
 
   return {
     teams, vulnerabilities, participants, evaluations, audit,
-    profiles: [SEED_ADMIN, ...SEED_EVALUATORS],
+    profiles: [SEED_ADMIN],
     settings: { ...DEFAULT_SETTINGS, event_name: 'Cyber Drill 2026' },
   }
+}
+
+/** Satu akun login per role tim, masing-masing mewakili peserta pertama divisinya (PT-001, MN-001, GR-001). */
+export const SEED_TEAM_ACCOUNTS = [
+  { email: 'pentest@cyberdrill.local', full_name: 'Penetration Tester', role: 'pentest', code: 'PT-001' },
+  { email: 'soc@cyberdrill.local', full_name: 'Security Operation Center', role: 'monitoring', code: 'MN-001' },
+  { email: 'grc@cyberdrill.local', full_name: 'Governance, Risk, and Compliance', role: 'grc', code: 'GR-001' },
+] as const
+
+export function seedParticipantUsers(participants: Participant[]): Profile[] {
+  return SEED_TEAM_ACCOUNTS.flatMap((a, i) => {
+    const p = participants.find((x) => x.code === a.code)
+    return p ? [{ id: uid(5, 100 + i), email: a.email, full_name: a.full_name, role: a.role, team_ids: [p.team_id], participant_id: p.id, active: true } as Profile] : []
+  })
 }

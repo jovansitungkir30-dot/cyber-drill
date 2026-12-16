@@ -6,6 +6,9 @@ export const isTeamRole = (r: Role | undefined | null): r is TeamRole => !!r && 
 export const ROLE_LABEL: Record<Role, string> = {
   admin: 'Administrator', pentest: 'Penetration Tester', monitoring: 'Security Operation Center', grc: 'Governance, Risk, and Compliance',
 }
+/** Temuan baru: diajukan Pentest & SOC, di-review GRC (dan admin sebagai cadangan). */
+export const canSubmitFindings = (r: Role | undefined | null) => r === 'pentest' || r === 'monitoring'
+export const canReviewFindings = (r: Role | undefined | null) => r === 'admin' || r === 'grc'
 export type EvalStatus = 'not_started' | 'in_progress' | 'completed' | 'failed'
 export type ScoringMode = 'binary' | 'partial'
 export type ParticipantStatus = 'active' | 'absent' | 'withdrawn'

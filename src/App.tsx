@@ -28,6 +28,7 @@ import DrillControl from '@/pages/ctf/DrillControl'
 import Scenarios from '@/pages/ctf/Scenarios'
 import Submissions from '@/pages/ctf/Submissions'
 import type { ReactNode } from 'react'
+import { canReviewFindings, canSubmitFindings } from '@/lib/types'
 
 /** Halaman submit per tim: hanya role tim yang bersangkutan, dan admin (verifikator). */
 function TeamOnly({ children }: { children: ReactNode }) {
@@ -37,10 +38,10 @@ function TeamOnly({ children }: { children: ReactNode }) {
   return ok ? <>{children}</> : <Navigate to="/ctf" replace />
 }
 
-/** Temuan baru: Tim Pentest (pengaju) dan admin (verifikator). */
+/** Temuan baru: Pentest & SOC (pengaju), GRC dan admin (verifikator). */
 function FindingsOnly({ children }: { children: ReactNode }) {
   const { profile } = useApp()
-  return profile?.role === 'admin' || profile?.role === 'pentest' ? <>{children}</> : <Navigate to="/ctf" replace />
+  return canSubmitFindings(profile?.role) || canReviewFindings(profile?.role) ? <>{children}</> : <Navigate to="/ctf" replace />
 }
 
 function AdminOnly({ children }: { children: ReactNode }) {

@@ -130,8 +130,8 @@ export const ATTACHMENT_LABEL: Record<AttachmentKind, string> = {
 
 /** Kategori per divisi, dikunci pada kode tim (pentest / monitoring=SOC / grc). */
 export const CATEGORIES: Record<string, string[]> = {
-  pentest: ['RCE', 'LFI', 'XSS'],
-  monitoring: ['Log Analysis', 'Threat Detection', 'Incident Response', 'Threat Intelligence'],
+  pentest: ['RCE', 'LFI', 'XSS', 'Recon', 'WordPress', 'Exploitation'],
+  monitoring: ['Log Analysis', 'Threat Detection', 'Incident Response', 'Threat Intelligence', 'SIEM Alerts', 'MITRE ATT&CK'],
   grc: ['ISO 27001', 'NIST Framework', 'Risk Assessment', 'Security Compliance'],
 }
 

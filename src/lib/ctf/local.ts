@@ -8,6 +8,7 @@ import { isValidFlagFormat, normalizeFlag, rateLimitWait, validateLabTarget } fr
 import { hashFlag, newSalt, safeEqual } from './hash'
 import { buildCtfSeed } from './seed'
 import type { CtfBackend, DrillAction } from './backend-types'
+import { canReviewFindings, canSubmitFindings } from '../types'
 
 const KEY = 'cds.ctf.v2'
 const MAX_ATTACHMENT = 100_000
@@ -61,7 +62,7 @@ export const localCtf: CtfBackend = {
     await delay()
     const db = await readDb()
     const u = localDb.currentUser(localDb.read())
-    if (u.role === 'admin') return db.data
+    if (canReviewFindings(u.role)) return db.data
     // Detail temuan hanya untuk pengaju & admin; tim lain hanya melihat temuan diterima tanpa isi (untuk perhitungan skor).
     const findings = db.data.findings.flatMap((f): Finding[] => {
       if (f.participant_id === u.participant_id) return [f]
@@ -75,7 +76,7 @@ export const localCtf: CtfBackend = {
     await delay()
     const mdb = localDb.read()
     const u = localDb.currentUser(mdb)
-    if (u.role !== 'pentest' || !u.participant_id) throw new AppError('Hanya akun Penetration Tester yang dapat mengajukan temuan.')
+    if (!canSubmitFindings(u.role) || !u.participant_id) throw new AppError('Hanya akun Penetration Tester dan SOC yang dapat mengajukan temuan.')
     const db = await readDb()
     const st = db.data.state.status
     if (st === 'not_started') throw new AppError('Drill belum dimulai.')
@@ -89,7 +90,7 @@ export const localCtf: CtfBackend = {
     if (tErr) throw new AppError(tErr)
     if (!input.target.trim()) throw new AppError('Target lab wajib diisi.')
     if (description.length < 20) throw new AppError('Deskripsi minimal 20 karakter.')
-    if (steps.length < 20) throw new AppError('Langkah reproduksi minimal 20 karakter agar admin dapat memverifikasi.')
+    if (steps.length < 20) throw new AppError('Langkah reproduksi minimal 20 karakter agar GRC dapat memverifikasi.')
     if (!impact) throw new AppError('Dampak wajib diisi.')
     if ([title, description, steps, impact].some((x) => x.length > 8000)) throw new AppError('Isi terlalu panjang (maks 8000 karakter).')
     const mine = db.data.findings.filter((f) => f.participant_id === u.participant_id)
@@ -101,7 +102,7 @@ export const localCtf: CtfBackend = {
       row = { ...old, ...base, status: 'pending', reviewed_at: null }
       db.data.findings[db.data.findings.findIndex((f) => f.id === id)] = row
     } else {
-      if (mine.filter((f) => f.status === 'pending').length >= 10) throw new AppError('Maksimal 10 temuan menunggu verifikasi. Tunggu admin memprosesnya.')
+      if (mine.filter((f) => f.status === 'pending').length >= 10) throw new AppError('Maksimal 10 temuan menunggu verifikasi. Tunggu GRC memprosesnya.')
       row = { id: localDb.newId(), participant_id: u.participant_id, ...base, status: 'pending', points: 0, reviewer_note: '', created_at: new Date().toISOString(), reviewed_at: null }
       db.data.findings.push(row)
     }
@@ -116,7 +117,7 @@ export const localCtf: CtfBackend = {
     await delay()
     const mdb = localDb.read()
     const u = localDb.currentUser(mdb)
-    localDb.requireAdmin(u)
+    if (!canReviewFindings(u.role)) throw new AppError('Hanya GRC atau Administrator yang dapat memverifikasi temuan.')
     const db = await readDb()
     assertEditable(db)
     const f = need(db.data.findings.find((x) => x.id === id), 'Temuan tidak ditemukan.')

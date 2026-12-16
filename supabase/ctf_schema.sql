@@ -361,7 +361,7 @@ do $$ begin
   alter publication supabase_realtime add table public.ctf_challenges;
 exception when others then null; end $$;
 
--- ---------- Temuan kerentanan baru / zero-day (Tim Pentest) ------------------
+-- ---------- Temuan kerentanan baru / zero-day (diajukan Pentest & SOC, diverifikasi GRC/admin) ------------------
 -- Detail hanya terlihat oleh pengaju & admin (RLS). Tim lain hanya mendapat poin bonus lewat ctf_accepted_findings().
 create table if not exists public.ctf_findings (
   id uuid primary key default gen_random_uuid(),
@@ -384,7 +384,9 @@ alter table public.ctf_findings enable row level security;
 
 drop policy if exists ctf_findings_read on public.ctf_findings;
 create policy ctf_findings_read on public.ctf_findings for select using (
-  public.is_admin() or participant_id = (select participant_id from public.profiles where id = auth.uid() and active)
+  public.is_admin()
+  or exists (select 1 from public.profiles where id = auth.uid() and active and role = 'grc')
+  or participant_id = (select participant_id from public.profiles where id = auth.uid() and active)
 );
 -- Tidak ada policy insert/update/delete: semua perubahan lewat RPC di bawah.
 
@@ -401,8 +403,8 @@ create or replace function public.ctf_submit_finding(
 language plpgsql security definer set search_path = public as $$
 declare v_prof profiles; v_state ctf_state; v_old ctf_findings; v_row ctf_findings; v_h text;
 begin
-  select * into v_prof from profiles where id = auth.uid() and active and role = 'pentest';
-  if not found or v_prof.participant_id is null then raise exception 'Hanya akun Penetration Tester yang dapat mengajukan temuan.'; end if;
+  select * into v_prof from profiles where id = auth.uid() and active and role in ('pentest','monitoring');
+  if not found or v_prof.participant_id is null then raise exception 'Hanya akun Penetration Tester dan SOC yang dapat mengajukan temuan.'; end if;
   select * into v_state from ctf_state where id = 1;
   if v_state.status = 'not_started' then raise exception 'Drill belum dimulai.'; end if;
   if v_state.status = 'paused' then raise exception 'Drill sedang dijeda. Pengajuan ditutup sementara.'; end if;
@@ -421,7 +423,7 @@ begin
 
   if p_id is null then
     if (select count(*) from ctf_findings where participant_id = v_prof.participant_id and status = 'pending') >= 10 then
-      raise exception 'Maksimal 10 temuan menunggu verifikasi. Tunggu admin memprosesnya.';
+      raise exception 'Maksimal 10 temuan menunggu verifikasi. Tunggu GRC memprosesnya.';
     end if;
     insert into ctf_findings (participant_id, kind, title, severity, target, description, steps, impact)
     values (v_prof.participant_id, p_kind, trim(p_title), p_severity, trim(p_target), trim(p_description), trim(p_steps), trim(p_impact))
@@ -444,8 +446,8 @@ create or replace function public.ctf_review_finding(p_id uuid, p_status text, p
 language plpgsql security definer set search_path = public as $$
 declare v_prof profiles; v_state ctf_state; v_f ctf_findings;
 begin
-  select * into v_prof from profiles where id = auth.uid() and active and role = 'admin';
-  if not found then raise exception 'Aksi ini hanya dapat dilakukan Administrator.'; end if;
+  select * into v_prof from profiles where id = auth.uid() and active and role in ('admin','grc');
+  if not found then raise exception 'Hanya GRC atau Administrator yang dapat memverifikasi temuan.'; end if;
   select * into v_state from ctf_state where id = 1;
   if v_state.status = 'ended' then raise exception 'Drill sudah berakhir. Skor dibekukan.'; end if;
   if p_status not in ('accepted','rejected','need_info') then raise exception 'Status tidak valid.'; end if;

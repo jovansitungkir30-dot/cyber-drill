@@ -9,7 +9,7 @@ import { DrillBadge } from '@/components/ctf/ui'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { ROLE_LABEL, type Role } from '@/lib/types'
+import { ROLE_LABEL, canReviewFindings, canSubmitFindings, type Role } from '@/lib/types'
 
 const ctf = [
   { to: '/ctf', label: 'Arena', icon: Swords },
@@ -84,7 +84,7 @@ export function Layout() {
           <div className="label-mono px-3 pb-1">Cyber Drill CTF</div>
           <NavItem to="/ctf" label="Beranda" icon={Swords} onClick={close} />
           {submitNav.filter((i) => isAdmin || profile?.role === i.role).map((i) => <NavItem key={i.to} {...i} onClick={close} />)}
-          {(isAdmin || profile?.role === 'pentest') && <NavItem to="/ctf/findings" label="Temuan Baru" icon={Bug} onClick={close} />}
+          {(canSubmitFindings(profile?.role) || canReviewFindings(profile?.role)) && <NavItem to="/ctf/findings" label="Temuan Baru" icon={Bug} onClick={close} />}
           {ctf.slice(1).map((i) => <NavItem key={i.to} {...i} onClick={close} />)}
           {isAdmin && ctfAdmin.map((i) => <NavItem key={i.to} {...i} onClick={close} />)}
           {isAdmin && (

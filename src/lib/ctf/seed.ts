@@ -86,6 +86,31 @@ const incidentPolicy = `KEBIJAKAN MANAJEMEN INSIDEN v2.0 (simulasi)
 4.3 Insiden berdampak tinggi dieskalasi ke manajemen.
 Persyaratan kontrol (standar organisasi): pelaporan insiden berdampak tinggi maksimal 4 jam.`
 
+
+// ---- Lab WordPress + Wazuh/Suricata (simulasi): lampiran untuk soal divisi SOC. ----
+// CATATAN: nilai pada log di bawah (waktu, rule ID, deskripsi) adalah CONTOH; sesuaikan dengan alert asli dashboard lab Anda lalu ubah flag terkait.
+const wazuhAlerts = `timestamp,agent,rule_id,level,description,src_ip,dst_ip,mitre
+2026-12-10T08:14:07Z,suricata,100200,8,"Port scan terdeteksi (nmap SYN scan)",10.10.10.10,10.10.10.20,T1046
+2026-12-10T08:14:09Z,suricata,100200,8,"Port scan terdeteksi (nmap SYN scan)",10.10.10.10,10.10.10.20,T1046
+2026-12-10T08:21:33Z,wazuh-agent-wp,100103,6,"Enumerasi WordPress (user-agent WPScan)",10.10.10.10,10.10.10.20,T1595
+2026-12-10T08:23:50Z,wazuh-agent-wp,31101,5,"Web server 400 error code",10.10.10.10,10.10.10.20,T1190
+2026-12-10T08:31:12Z,wazuh-agent-wp,31106,12,"Serangan web berhasil (plugin rentan dieksploitasi)",10.10.10.10,10.10.10.20,T1190
+2026-12-10T08:33:41Z,suricata,100201,12,"Koneksi reverse shell keluar ke port 4444",10.10.10.20,10.10.10.10,T1059`
+
+const suricataEve = `{"ts":"2026-12-10T08:14:07Z","event":"alert","sig":"LAB Nmap SYN scan","src":"10.10.10.10","dst":"10.10.10.20","dport":80}
+{"ts":"2026-12-10T08:21:33Z","event":"alert","sig":"LAB WPScan user-agent","src":"10.10.10.10","dst":"10.10.10.20","dport":80}
+{"ts":"2026-12-10T08:33:41Z","event":"alert","sig":"LAB Reverse shell tcp/4444","src":"10.10.10.20","dst":"10.10.10.10","dport":4444}`
+
+const recon = `# Hasil recon lab (simulasi) -- 10.10.10.0/24
+netdiscover : 10.10.10.10 (Kali, attacker), 10.10.10.20 (Ubuntu target WordPress)
+nmap -sV 10.10.10.20
+  22/tcp open  ssh
+  80/tcp open  http  Apache httpd (WordPress)
+wpscan: plugin rentan = wp-file-manager, versi 6.0
+robots.txt : Disallow: /wp-admin/
+Directory listing terbuka : /wp-content/uploads/
+Reverse shell : 10.10.10.20 -> 10.10.10.10:4444, user shell = www-data`
+
 const att = (name: string, kind: Attachment['kind'], content: string): Attachment => ({ name, kind, content })
 
 type Spec = Omit<Challenge, 'id' | 'created_at' | 'published'> & { flag: string; published?: boolean }
@@ -140,6 +165,72 @@ const specs: Spec[] = [
     scenario_id: null, target: '', attachments: [att('incident-policy.txt', 'document', incidentPolicy)],
     description: 'Bandingkan kebijakan dengan persyaratan kontrol organisasi. Format flag: FLAG{CYBER_DRILL_GRC_<JAM KEBIJAKAN>H_TO_<JAM PERSYARATAN>H}.',
     hints: ['Bandingkan dua angka batas waktu pelaporan.'], flag: 'FLAG{CYBER_DRILL_GRC_72H_TO_4H}' },
+
+  // ---- Lab WordPress + Wazuh/Suricata ----
+  { code: 'PT-RECON-01', title: 'Siapa Penyerangnya?', team_id: PT, category: 'Recon', skill: 'Documentation', difficulty: 'easy', points: 50,
+    scenario_id: null, target: '10.10.10.10', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Pada lab, host Kali Linux dipakai sebagai mesin penyerang. Berdasarkan hasil netdiscover, tentukan alamat IP mesin attacker. Format flag: FLAG{CYBER_DRILL_RECON_IP_<IP dengan titik diganti _>}.',
+    hints: ['Kali Linux berada di subnet 10.10.10.0/24.'], flag: 'FLAG{CYBER_DRILL_RECON_IP_10_10_10_10}', published: false },
+  { code: 'PT-RECON-02', title: 'Target Terkunci', team_id: PT, category: 'Recon', skill: 'Vulnerability Identification', difficulty: 'easy', points: 50,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Dari hasil netdiscover, tentukan IP Ubuntu target yang menjalankan WordPress. Format flag: FLAG{CYBER_DRILL_RECON_TARGET_<IP dengan titik diganti _>}.',
+    hints: ['Target dan attacker berada di subnet yang sama.'], flag: 'FLAG{CYBER_DRILL_RECON_TARGET_10_10_10_20}', published: false },
+  { code: 'PT-RECON-03', title: 'Pintu yang Terbuka', team_id: PT, category: 'Recon', skill: 'Vulnerability Identification', difficulty: 'medium', points: 100,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Hasil nmap -sV pada target menunjukkan dua port terbuka. Urutkan dari kecil ke besar. Format flag: FLAG{CYBER_DRILL_RECON_PORTS_<port1>_<port2>}.',
+    hints: ['Satu untuk remote login, satu untuk web.'], flag: 'FLAG{CYBER_DRILL_RECON_PORTS_22_80}', published: false },
+  { code: 'PT-WP-01', title: 'Plugin Rentan', team_id: PT, category: 'WordPress', skill: 'Vulnerability Identification', difficulty: 'medium', points: 150,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'WPScan menemukan satu plugin WordPress yang rentan. Sebutkan nama dan versinya. Format flag: FLAG{CYBER_DRILL_WP_PLUGIN_<nama-plugin>_<versi>}.',
+    hints: ['Lihat bagian plugin pada keluaran WPScan.', 'Nama plugin memakai tanda hubung, titik versi diganti _ .'], flag: 'FLAG{CYBER_DRILL_WP_PLUGIN_wp-file-manager_6_0}', published: false },
+  { code: 'PT-WP-02', title: 'Rahasia di robots.txt', team_id: PT, category: 'WordPress', skill: 'Validation', difficulty: 'easy', points: 75,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Berkas robots.txt pada target menyingkap satu path yang disembunyikan dari mesin pencari. Path apa itu? Format flag: FLAG{CYBER_DRILL_WP_ROBOTS_<path tanpa garis miring>}.',
+    hints: ['Cari baris Disallow.'], flag: 'FLAG{CYBER_DRILL_WP_ROBOTS_wp-admin}', published: false },
+  { code: 'PT-WP-03', title: 'Direktori Terbuka', team_id: PT, category: 'WordPress', skill: 'Validation', difficulty: 'medium', points: 125,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Satu direktori WordPress menampilkan daftar isinya (directory listing). Sebutkan direktori itu. Format flag: FLAG{CYBER_DRILL_WP_LISTING_<direktori, garis miring diganti _>}.',
+    hints: ['Berada di bawah /wp-content/.', 'Tempat file unggahan media disimpan.'], flag: 'FLAG{CYBER_DRILL_WP_LISTING_wp-content_uploads}', published: false },
+  { code: 'PT-SHELL-01', title: 'Port Balik', team_id: PT, category: 'Exploitation', skill: 'Exploitation', difficulty: 'hard', points: 200,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Setelah plugin dieksploitasi, target membuka koneksi balik ke attacker. Port berapa yang dipakai listener? Format flag: FLAG{CYBER_DRILL_SHELL_PORT_<port>}.',
+    hints: ['Cek koneksi keluar dari target ke attacker.'], flag: 'FLAG{CYBER_DRILL_SHELL_PORT_4444}', published: false },
+  { code: 'PT-SHELL-02', title: 'Siapa Saya?', team_id: PT, category: 'Exploitation', skill: 'Documentation', difficulty: 'hard', points: 300,
+    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', recon)],
+    description: 'Pada shell yang diperoleh, perintah whoami menunjukkan user tertentu (akun layanan web server). Siapa user itu? Format flag: FLAG{CYBER_DRILL_SHELL_USER_<user>}.',
+    hints: ['Akun bawaan Apache pada Ubuntu.'], flag: 'FLAG{CYBER_DRILL_SHELL_USER_www-data}', published: false },
+  { code: 'SOC-WZ-01', title: 'Sumber Serangan', team_id: MN, category: 'SIEM Alerts', skill: 'Threat Detection', difficulty: 'easy', points: 50,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts)],
+    description: 'Tinjau ekspor alert Wazuh. IP mana yang menjadi sumber (src_ip) mayoritas alert serangan? Format flag: FLAG{CYBER_DRILL_SOC_ATTACKER_<IP dengan titik diganti _>}.',
+    hints: ['Abaikan alert yang arahnya dari target ke luar.'], flag: 'FLAG{CYBER_DRILL_SOC_ATTACKER_10_10_10_10}', published: false },
+  { code: 'SOC-WZ-02', title: 'Aturan Pemindaian', team_id: MN, category: 'SIEM Alerts', skill: 'Log Analysis', difficulty: 'easy', points: 75,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts)],
+    description: 'Rule ID mana yang ter-trigger oleh aktivitas port scan nmap? Format flag: FLAG{CYBER_DRILL_SOC_RULE_<rule id>}.',
+    hints: ['Lihat deskripsi \'Port scan\'.'], flag: 'FLAG{CYBER_DRILL_SOC_RULE_100200}', published: false },
+  { code: 'SOC-WZ-03', title: 'Aturan Enumerasi WordPress', team_id: MN, category: 'SIEM Alerts', skill: 'Log Analysis', difficulty: 'medium', points: 100,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts)],
+    description: 'Rule ID mana yang menandai enumerasi WordPress oleh WPScan? Format flag: FLAG{CYBER_DRILL_SOC_RULE_<rule id>}.',
+    hints: ['Deskripsinya menyebut user-agent WPScan.'], flag: 'FLAG{CYBER_DRILL_SOC_RULE_100103}', published: false },
+  { code: 'SOC-WZ-04', title: 'Aturan Reverse Shell', team_id: MN, category: 'SIEM Alerts', skill: 'Incident Identification', difficulty: 'medium', points: 150,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts), att('suricata-eve.json', 'log', suricataEve)],
+    description: 'Rule ID Suricata/Wazuh mana yang mendeteksi koneksi reverse shell ke port 4444? Format flag: FLAG{CYBER_DRILL_SOC_RULE_<rule id>}.',
+    hints: ['Arah koneksi: dari target ke attacker.'], flag: 'FLAG{CYBER_DRILL_SOC_RULE_100201}', published: false },
+  { code: 'SOC-WZ-05', title: 'Alert Pertama', team_id: MN, category: 'Threat Detection', skill: 'Threat Detection', difficulty: 'medium', points: 125,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts)],
+    description: 'Kapan alert serangan pertama muncul pada dashboard (UTC, jam:menit:detik)? Format flag: FLAG{CYBER_DRILL_SOC_FIRST_<HH_MM_SS>}.',
+    hints: ['Urutkan berdasarkan timestamp terkecil.'], flag: 'FLAG{CYBER_DRILL_SOC_FIRST_08_14_07}', published: false },
+  { code: 'SOC-MITRE-01', title: 'Teknik Pemindaian', team_id: MN, category: 'MITRE ATT&CK', skill: 'Incident Identification', difficulty: 'hard', points: 200,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts)],
+    description: 'Rule port scan terpetakan ke teknik MITRE ATT&CK tertentu (kolom mitre). Teknik apa itu? Format flag: FLAG{CYBER_DRILL_SOC_MITRE_<ID teknik>}.',
+    hints: ['Network Service Discovery.'], flag: 'FLAG{CYBER_DRILL_SOC_MITRE_T1046}', published: false },
+  { code: 'SOC-MITRE-02', title: 'Teknik Eksploitasi', team_id: MN, category: 'MITRE ATT&CK', skill: 'Response', difficulty: 'hard', points: 250,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts)],
+    description: 'Alert \'serangan web berhasil\' terpetakan ke teknik MITRE ATT&CK mana? Format flag: FLAG{CYBER_DRILL_SOC_MITRE_<ID teknik>}.',
+    hints: ['Exploit Public-Facing Application.'], flag: 'FLAG{CYBER_DRILL_SOC_MITRE_T1190}', published: false },
+  { code: 'SOC-MITRE-03', title: 'Teknik Shell', team_id: MN, category: 'MITRE ATT&CK', skill: 'Response', difficulty: 'hard', points: 300,
+    scenario_id: null, target: '', attachments: [att('wazuh-alerts.csv', 'alert', wazuhAlerts), att('suricata-eve.json', 'log', suricataEve)],
+    description: 'Alert reverse shell (rule 100201) terpetakan ke teknik ATT&CK mana pada data lab ini? Format flag: FLAG{CYBER_DRILL_SOC_MITRE_<ID teknik>}.',
+    hints: ['Command and Scripting Interpreter.'], flag: 'FLAG{CYBER_DRILL_SOC_MITRE_T1059}', published: false },
 ]
 
 export interface SeedSecret { challenge_id: string; salt: string; flag: string }

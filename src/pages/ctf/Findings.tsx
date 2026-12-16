@@ -30,7 +30,7 @@ const StatusBadge = ({ s }: { s: FindingStatus }) => <Badge className={STATUS_ST
 const emptyInput: FindingInput = { kind: 'new_vuln', title: '', severity: 'medium', target: '', description: '', steps: '', impact: '' }
 
 export default function Findings() {
-  const { ctf, isAdmin, myParticipantId, partById, mutateCtf } = useCtfData()
+  const { ctf, canReview, myParticipantId, partById, mutateCtf } = useCtfData()
   const toast = useToast()
   const [form, setForm] = useState<{ id?: string; v: FindingInput } | null>(null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -38,10 +38,10 @@ export default function Findings() {
   const [review, setReview] = useState<Finding | null>(null)
   const [points, setPoints] = useState('20')
   const [note, setNote] = useState('')
-  const [filter, setFilter] = useState<'all' | FindingStatus>(isAdmin ? 'pending' : 'all')
+  const [filter, setFilter] = useState<'all' | FindingStatus>(canReview ? 'pending' : 'all')
   const open = ctf.state.status === 'running'
 
-  const mine = ctf.findings.filter((f) => isAdmin || f.participant_id === myParticipantId)
+  const mine = ctf.findings.filter((f) => canReview || f.participant_id === myParticipantId)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
   const rows = mine.filter((f) => filter === 'all' || f.status === filter)
   const bonus = mine.filter((f) => f.status === 'accepted').reduce((a, f) => a + f.points, 0)
@@ -53,7 +53,7 @@ export default function Findings() {
     if (!v.target.trim()) e.target = 'Target lab wajib diisi.'
     else { const t = validateLabTarget(v.target); if (t) e.target = t }
     if (v.description.trim().length < 20) e.description = 'Minimal 20 karakter.'
-    if (v.steps.trim().length < 20) e.steps = 'Minimal 20 karakter agar admin dapat mereproduksi.'
+    if (v.steps.trim().length < 20) e.steps = 'Minimal 20 karakter agar GRC dapat mereproduksi.'
     if (!v.impact.trim()) e.impact = 'Dampak wajib diisi.'
     return e
   }
@@ -64,7 +64,7 @@ export default function Findings() {
     setSaving(true)
     try {
       await mutateCtf(() => ctfBackend.submitFinding(form.v, form.id))
-      toast('success', form.id ? 'Revisi diajukan ulang.' : 'Temuan diajukan. Menunggu verifikasi admin.')
+      toast('success', form.id ? 'Revisi diajukan ulang.' : 'Temuan diajukan. Menunggu verifikasi GRC.')
       setForm(null)
     } catch (err) { toast('error', errMessage(err)) } finally { setSaving(false) }
   }
@@ -83,11 +83,11 @@ export default function Findings() {
   return (
     <>
       <PageHeader title="Temuan Baru" mascot="hacker"
-        description={isAdmin ? `Antrean verifikasi · ${pendingCount} menunggu` : `Ajukan zero-day atau kerentanan baru yang Anda temukan di lab · bonus diterima ${bonus} poin`}
-        actions={!isAdmin && <Button onClick={() => { setErrors({}); setForm({ v: emptyInput }) }} disabled={!open}><Plus className="h-4 w-4" />Ajukan temuan</Button>} />
+        description={canReview ? `Antrean verifikasi · ${pendingCount} menunggu` : `Ajukan zero-day atau kerentanan baru yang Anda temukan di lab · bonus diterima ${bonus} poin`}
+        actions={!canReview && <Button onClick={() => { setErrors({}); setForm({ v: emptyInput }) }} disabled={!open}><Plus className="h-4 w-4" />Ajukan temuan</Button>} />
 
-      {!isAdmin && !open && <p className="mb-4 flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-4 py-2.5 text-sm text-warning"><ShieldAlert className="h-4 w-4" />Pengajuan hanya dibuka saat drill berjalan.</p>}
-      {!isAdmin && <p className="mb-4 text-sm text-muted-foreground">Hanya untuk target lab. Poin bonus ditetapkan admin setelah temuan dapat direproduksi; detail temuan tidak terlihat oleh tim lain.</p>}
+      {!canReview && !open && <p className="mb-4 flex items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-4 py-2.5 text-sm text-warning"><ShieldAlert className="h-4 w-4" />Pengajuan hanya dibuka saat drill berjalan.</p>}
+      {!canReview && <p className="mb-4 text-sm text-muted-foreground">Hanya untuk target lab. Poin bonus ditetapkan GRC setelah temuan dapat direproduksi; detail temuan tidak terlihat oleh tim lain.</p>}
 
       <div className="mb-4 flex flex-wrap gap-2" role="tablist">
         {(['all', 'pending', 'need_info', 'accepted', 'rejected'] as const).map((s) => (
@@ -101,7 +101,7 @@ export default function Findings() {
 
       {rows.length === 0 ? (
         <Card><EmptyState title="Belum ada temuan" mascot="clipboard"
-          description={isAdmin ? 'Tidak ada temuan pada status ini.' : 'Temukan kerentanan baru di lab, lalu ajukan lengkap dengan langkah reproduksi.'} /></Card>
+          description={canReview ? 'Tidak ada temuan pada status ini.' : 'Temukan kerentanan baru di lab, lalu ajukan lengkap dengan langkah reproduksi.'} /></Card>
       ) : (
         <div className="space-y-3">
           {rows.map((f) => (
@@ -115,7 +115,7 @@ export default function Findings() {
                     <Badge className="border-input bg-muted text-muted-foreground">{FINDING_KIND_LABEL[f.kind]}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {isAdmin && <>{partById.get(f.participant_id)?.name ?? 'Peserta'} · </>}<span className="num">{f.target}</span> · {fmtDateTime(f.created_at)}
+                    {canReview && <>{partById.get(f.participant_id)?.name ?? 'Peserta'} · </>}<span className="num">{f.target}</span> · {fmtDateTime(f.created_at)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -128,8 +128,8 @@ export default function Findings() {
                 <p className="mt-3 flex items-start gap-2 rounded-md border bg-muted/40 px-3 py-2 text-sm"><MessageSquareWarning className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" /><span><b>Catatan verifikator:</b> {f.reviewer_note}</span></p>
               )}
               <div className="mt-3 flex gap-2">
-                {isAdmin && <Button size="sm" variant={f.status === 'pending' ? 'default' : 'outline'} onClick={() => openReview(f)} disabled={ctf.state.status === 'ended'}>{f.status === 'pending' ? 'Verifikasi' : 'Tinjau ulang'}</Button>}
-                {!isAdmin && f.status === 'need_info' && open && (
+                {canReview && <Button size="sm" variant={f.status === 'pending' ? 'default' : 'outline'} onClick={() => openReview(f)} disabled={ctf.state.status === 'ended'}>{f.status === 'pending' ? 'Verifikasi' : 'Tinjau ulang'}</Button>}
+                {!canReview && f.status === 'need_info' && open && (
                   <Button size="sm" onClick={() => { setErrors({}); setForm({ id: f.id, v: { kind: f.kind, title: f.title, severity: f.severity, target: f.target, description: f.description, steps: f.steps, impact: f.impact } }) }}>Revisi & ajukan ulang</Button>
                 )}
               </div>

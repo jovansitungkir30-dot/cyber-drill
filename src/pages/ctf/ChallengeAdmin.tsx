@@ -11,7 +11,7 @@ import { Field, Input, Select, Switch, Textarea } from '@/components/ui/form'
 import { EmptyState, PageHeader, Table, Td, Th } from '@/components/ui/misc'
 import { useToast } from '@/components/ui/toast'
 import { ctfBackend } from '@/lib/ctf'
-import { isValidFlagFormat, validateLabTarget } from '@/lib/ctf/engine'
+import { isValidAnswer, validateLabTarget } from '@/lib/ctf/engine'
 import {
   ATTACHMENT_LABEL, CATEGORIES, DIFFICULTIES, DIFFICULTY_LABEL, SKILLS, type Attachment, type AttachmentKind, type Challenge, type ChallengeInput, type Difficulty,
 } from '@/lib/ctf/types'
@@ -52,8 +52,8 @@ export default function ChallengeAdmin() {
     if (!form.code.trim()) e.code = 'Kode wajib diisi.'
     if (!Number.isInteger(form.points) || form.points < 1 || form.points > 1000) e.points = 'Bilangan bulat 1–1000.'
     const t = validateLabTarget(form.target); if (t) e.target = t
-    if (form.isNew && !form.flag) e.flag = 'Flag wajib diisi.'
-    else if (form.flag && !isValidFlagFormat(form.flag)) e.flag = 'Format: FLAG{...} tanpa spasi.'
+    if (form.isNew && !form.flag) e.flag = 'Jawaban wajib diisi.'
+    else if (form.flag && !isValidAnswer(form.flag)) e.flag = 'Jawaban 1–200 karakter.'
     setErrors(e)
     if (Object.keys(e).length) return
     setSaving(true)
@@ -167,10 +167,10 @@ export default function ChallengeAdmin() {
               </div>
             </fieldset>
 
-            <Field label={form.isNew ? 'Flag' : 'Flag baru (kosongkan untuk mempertahankan)'} error={errors.flag}
-              hint="Contoh: FLAG{CYBER_DRILL_RCE_001}. Disimpan sebagai hash dan tidak dapat dilihat kembali.">
+            <Field label={form.isNew ? 'Jawaban' : 'Jawaban baru (kosongkan untuk mempertahankan)'} error={errors.flag}
+              hint="Teks bebas, mis. 10.10.10.10 atau 22,80. Huruf besar/kecil dan spasi berlebih diabaikan. Disimpan sebagai hash dan tidak dapat dilihat kembali. Tulis format jawaban di deskripsi soal.">
               <div className="relative"><KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input className="num pl-9" value={form.flag ?? ''} onChange={(e) => setForm({ ...form, flag: e.target.value })} autoComplete="off" spellCheck={false} placeholder={form.isNew ? 'FLAG{...}' : '•••••• (tidak berubah)'} /></div>
+                <Input className="num pl-9" value={form.flag ?? ''} onChange={(e) => setForm({ ...form, flag: e.target.value })} autoComplete="off" spellCheck={false} placeholder={form.isNew ? 'Jawaban benar' : '•••••• (tidak berubah)'} /></div>
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">

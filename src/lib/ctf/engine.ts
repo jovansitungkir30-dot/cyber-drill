@@ -9,6 +9,11 @@ export const FLAG_PATTERN = /^FLAG\{[\x21-\x7a\x7c\x7e]{1,150}\}$/
 export const normalizeFlag = (s: string) => s.trim()
 export const isValidFlagFormat = (s: string) => FLAG_PATTERN.test(normalizeFlag(s))
 
+/** Jawaban teks bebas (tanpa format FLAG{...}), 1–200 karakter. */
+export const isValidAnswer = (s: string) => s.trim().length >= 1 && s.trim().length <= 200
+/** Normalisasi pencocokan: abaikan huruf besar/kecil, spasi berlebih, spasi di sekitar koma/strip, dan garis miring akhir. Harus sama dengan ctf_norm_answer di SQL. */
+export const normalizeAnswer = (s: string) => s.trim().toLowerCase().replace(/\s*([,-])\s*/g, '$1').replace(/\s+/g, ' ').replace(/\/+$/, '')
+
 /**
  * Target simulasi hanya boleh berupa host lab: localhost, IP privat/loopback, atau domain internal
  * (.lab/.local/.internal/.test/.example/.localhost). Mencegah challenge diarahkan ke sistem produksi/publik.

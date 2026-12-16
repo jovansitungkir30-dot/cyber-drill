@@ -21,6 +21,7 @@ console.log(`seed.sql: ${d.teams.length} tim, ${d.vulnerabilities.length} kerent
 
 // ---- Seed modul CTF (supabase/ctf_seed.sql). Jalankan setelah schema.sql, ctf_schema.sql, dan seed.sql. ----
 import { buildCtfSeed } from '../src/lib/ctf/seed'
+import { normalizeAnswer } from '../src/lib/ctf/engine'
 const NOW = Date.now()
 const c = buildCtfSeed(NOW)
 const ago = (iso: string) => `now() - interval '${Math.max(0, Math.round((NOW - Date.parse(iso)) / 1000))} seconds'`
@@ -30,7 +31,7 @@ o.push(`insert into ctf_scenarios (id, code, name, attack_type, description, obj
 o.push(`insert into ctf_challenges (id, code, title, team_id, category, skill, difficulty, points, description, hints, target, attachments, scenario_id, published) values\n` +
   c.data.challenges.map((x) => `  (${[x.id, x.code, x.title, x.team_id, x.category, x.skill, x.difficulty, x.points, x.description].map(q).join(', ')}, ${q(JSON.stringify(x.hints))}::jsonb, ${q(x.target)}, ${q(JSON.stringify(x.attachments))}::jsonb, ${q(x.scenario_id)}, ${x.published})`).join(',\n') + '\non conflict (id) do nothing;')
 o.push(`insert into ctf_challenge_secrets (challenge_id, salt, flag_hash) values\n` +
-  c.secrets.map((s) => `  (${q(s.challenge_id)}, ${q(s.salt)}, encode(digest(${q(s.salt)} || ':' || ${q(s.flag)}, 'sha256'), 'hex'))`).join(',\n') + '\non conflict (challenge_id) do nothing;')
+  c.secrets.map((s) => `  (${q(s.challenge_id)}, ${q(s.salt)}, encode(digest(${q(s.salt)} || ':' || ${q(normalizeAnswer(s.flag))}, 'sha256'), 'hex'))`).join(',\n') + '\non conflict (challenge_id) do nothing;')
 o.push(`insert into ctf_submissions (id, challenge_id, participant_id, status, at) values\n` +
   c.data.submissions.map((s) => `  (${[s.id, s.challenge_id, s.participant_id, s.status].map(q).join(', ')}, ${ago(s.at)})`).join(',\n') + '\non conflict (id) do nothing;')
 const withAnswer = c.data.submissions.filter((s) => s.answer)

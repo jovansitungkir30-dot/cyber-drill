@@ -4,13 +4,13 @@ import { isTeamRole } from '../types'
 import { AppError } from '../backend/types'
 import { localDb, type LocalUser } from '../backend/local'
 import { CATEGORIES, DEFAULT_STATE, SEVERITIES, SKILLS, type Challenge, type ChallengeInput, type CtfDataset, type Finding, type FindingInput, type FindingReview, type Scenario, type SubmitResult } from './types'
-import { isValidFlagFormat, normalizeFlag, rateLimitWait, validateLabTarget } from './engine'
+import { isValidAnswer, normalizeAnswer, rateLimitWait, validateLabTarget } from './engine'
 import { hashFlag, newSalt, safeEqual } from './hash'
 import { buildCtfSeed } from './seed'
 import type { CtfBackend, DrillAction } from './backend-types'
 import { canReviewFindings, canSubmitFindings } from '../types'
 
-const KEY = 'cds.ctf.v6'
+const KEY = 'cds.ctf.v7'
 const MAX_ATTACHMENT = 100_000
 
 interface Secret { salt: string; hash: string }
@@ -23,7 +23,7 @@ async function readDb(): Promise<CtfDb> {
   if (raw) { try { const d = JSON.parse(raw) as CtfDb; d.data.findings ??= []; return d } catch { /* reseed */ } }
   const { data, secrets } = buildCtfSeed(Date.now())
   const sec: Record<string, Secret> = {}
-  for (const s of secrets) sec[s.challenge_id] = { salt: s.salt, hash: await hashFlag(s.salt, s.flag) }
+  for (const s of secrets) sec[s.challenge_id] = { salt: s.salt, hash: await hashFlag(s.salt, normalizeAnswer(s.flag)) }
   const db = { data, secrets: sec }
   localStorage.setItem(KEY, JSON.stringify(db))
   return db
@@ -45,8 +45,8 @@ function validateChallenge(input: ChallengeInput, teamCode: string, isNew: boole
   const t = validateLabTarget(input.target)
   if (t) throw new AppError(t)
   if (input.attachments.some((a) => (a.content?.length ?? 0) > MAX_ATTACHMENT)) throw new AppError('Isi lampiran maksimal 100 KB.')
-  if (input.flag !== undefined && input.flag !== '' && !isValidFlagFormat(input.flag))
-    throw new AppError('Format flag harus FLAG{...} tanpa spasi (mis. FLAG{CYBER_DRILL_RCE_001}).')
+  if (input.flag !== undefined && input.flag !== '' && !isValidAnswer(input.flag))
+    throw new AppError('Jawaban 1–200 karakter.')
   if (isNew && !input.flag) throw new AppError('Flag wajib diisi untuk challenge baru.')
 }
 
@@ -162,7 +162,7 @@ export const localCtf: CtfBackend = {
     if (cleanNote.length > 1000) throw new AppError('Catatan maksimal 1000 karakter.')
     const record = (status: 'pending' | 'incorrect' | 'already_solved') => {
       db.data.submissions.push({ id: localDb.newId(), challenge_id: challengeId, participant_id: pid, status, at: new Date(now).toISOString(),
-        ...(status === 'pending' ? { answer: normalizeFlag(flag), ...(cleanNote ? { note: cleanNote } : {}) } : {}) })
+        ...(status === 'pending' ? { answer: flag.trim(), ...(cleanNote ? { note: cleanNote } : {}) } : {}) })
       writeDb(db)
     }
 
@@ -175,7 +175,7 @@ export const localCtf: CtfBackend = {
       return { status: 'already_solved', message: 'Flag Anda untuk challenge ini sudah benar dan sedang menunggu persetujuan GRC.', points: 0 }
     }
     const secret = need(db.secrets[challengeId], 'Flag challenge belum dikonfigurasi.')
-    const ok = safeEqual(await hashFlag(secret.salt, normalizeFlag(flag)), secret.hash)
+    const ok = safeEqual(await hashFlag(secret.salt, normalizeAnswer(flag)), secret.hash)
     record(ok ? 'pending' : 'incorrect')
     if (!ok) return { status: 'incorrect', message: 'Incorrect Flag. Coba lagi.', points: 0 }
     localDb.log(mdb, u, {
@@ -210,7 +210,7 @@ export const localCtf: CtfBackend = {
     localDb.requireAdmin(localDb.currentUser(mdb))
     const db = await readDb()
     const secret = need(db.secrets[challengeId], 'Flag challenge belum dikonfigurasi.')
-    return safeEqual(await hashFlag(secret.salt, normalizeFlag(flag)), secret.hash)
+    return safeEqual(await hashFlag(secret.salt, normalizeAnswer(flag)), secret.hash)
   },
 
   async saveChallenge(input, isNew) {
@@ -237,7 +237,7 @@ export const localCtf: CtfBackend = {
     let rotated = false
     if (flag) {
       const salt = newSalt()
-      db.secrets[row.id] = { salt, hash: await hashFlag(salt, normalizeFlag(flag)) }
+      db.secrets[row.id] = { salt, hash: await hashFlag(salt, normalizeAnswer(flag)) }
       rotated = !isNew
     }
     writeDb(db)

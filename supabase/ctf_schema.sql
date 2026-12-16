@@ -248,6 +248,12 @@ create policy ctf_state_read on public.ctf_state for select using (public.is_act
 
 -- ---------- RPC --------------------------------------------------------------
 -- Kirim flag: seluruh validasi di server.
+-- Normalisasi jawaban: huruf kecil, spasi berlebih & spasi di sekitar koma/strip dibuang, garis miring akhir dibuang. Harus sama dengan normalizeAnswer di klien.
+create or replace function public.ctf_norm_answer(p text) returns text
+language sql immutable as $$
+  select regexp_replace(regexp_replace(regexp_replace(lower(btrim(p)), '\s*([,-])\s*', '\1', 'g'), '\s+', ' ', 'g'), '/+$', '')
+$$;
+
 drop function if exists public.ctf_submit_flag(uuid, text);
 create or replace function public.ctf_submit_flag(p_challenge uuid, p_flag text, p_note text default '') returns jsonb
 language plpgsql security definer set search_path = public, extensions as $$
@@ -292,7 +298,7 @@ begin
 
   select * into v_sec from ctf_challenge_secrets where challenge_id = p_challenge;
   if not found then raise exception 'Flag challenge belum dikonfigurasi.'; end if;
-  v_ok := encode(digest(v_sec.salt || ':' || btrim(p_flag), 'sha256'), 'hex') = v_sec.flag_hash;
+  v_ok := encode(digest(v_sec.salt || ':' || public.ctf_norm_answer(p_flag), 'sha256'), 'hex') = v_sec.flag_hash;
 
   if char_length(coalesce(p_note, '')) > 1000 then raise exception 'Catatan maksimal 1000 karakter.'; end if;
   insert into ctf_submissions (challenge_id, participant_id, status)
@@ -343,7 +349,7 @@ begin
   if not public.is_admin() then raise exception 'Hanya administrator (verifikator).'; end if;
   select * into v_sec from ctf_challenge_secrets where challenge_id = p_challenge;
   if not found then raise exception 'Flag challenge belum dikonfigurasi.'; end if;
-  return encode(digest(v_sec.salt || ':' || btrim(p_flag), 'sha256'), 'hex') = v_sec.flag_hash;
+  return encode(digest(v_sec.salt || ':' || public.ctf_norm_answer(p_flag), 'sha256'), 'hex') = v_sec.flag_hash;
 end $$;
 
 -- Atur/ganti flag (admin). Flag hanya dikirim sekali saat diatur, lalu disimpan sebagai hash.
@@ -353,14 +359,14 @@ declare v_salt text := encode(gen_random_bytes(12), 'hex'); v_existing boolean; 
 begin
   if not public.is_admin() then raise exception 'Hanya administrator.'; end if;
   if exists (select 1 from ctf_state where id = 1 and status = 'ended') then raise exception 'Drill sudah berakhir. Flag dibekukan.'; end if;
-  if btrim(p_flag) !~ '^FLAG\{[!-z|~]{1,150}\}$' then
-    raise exception 'Format flag harus FLAG{...} tanpa spasi (mis. FLAG{CYBER_DRILL_RCE_001}).';
+  if char_length(btrim(p_flag)) < 1 or char_length(btrim(p_flag)) > 200 then
+    raise exception 'Jawaban 1–200 karakter.';
   end if;
   select code into v_code from ctf_challenges where id = p_challenge;
   if v_code is null then raise exception 'Challenge tidak ditemukan.'; end if;
   v_existing := exists (select 1 from ctf_challenge_secrets where challenge_id = p_challenge);
   insert into ctf_challenge_secrets (challenge_id, salt, flag_hash)
-  values (p_challenge, v_salt, encode(digest(v_salt || ':' || btrim(p_flag), 'sha256'), 'hex'))
+  values (p_challenge, v_salt, encode(digest(v_salt || ':' || public.ctf_norm_answer(p_flag), 'sha256'), 'hex'))
   on conflict (challenge_id) do update set salt = excluded.salt, flag_hash = excluded.flag_hash;
   select full_name into v_actor from profiles where id = auth.uid();
   if v_existing then

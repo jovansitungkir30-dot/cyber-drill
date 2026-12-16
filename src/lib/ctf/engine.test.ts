@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  applyFilter, buildSolves, computeScores, difficultyStats, isValidFlagFormat, NO_FILTER, radarForTeam, rankCtf, rateLimitWait,
+  applyFilter, buildSolves, computeScores, difficultyStats, isValidAnswer, isValidFlagFormat, normalizeAnswer, NO_FILTER, radarForTeam, rankCtf, rateLimitWait,
  scoreDistribution, submissionTimeline, validateLabTarget,
 } from './engine'
 import { hashFlag, safeEqual } from './hash'
@@ -68,6 +68,22 @@ describe('skor CTF', () => {
   it('buildSolves mengambil solve accepted paling awal', () => {
     const m = buildSolves([sub(x.id, rce.id, 'accepted', '2026-12-10T09:00:00Z'), sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z')])
     expect(m.get(x.id)?.get(rce.id)).toBe('2026-12-10T08:00:00Z')
+  })
+})
+
+describe('jawaban teks bebas', () => {
+  it('normalizeAnswer mengabaikan huruf besar/kecil, spasi berlebih, spasi di sekitar koma/strip, dan garis miring akhir', () => {
+    expect(normalizeAnswer('  Social   Warfare ')).toBe('social warfare')
+    expect(normalizeAnswer('22 , 80')).toBe('22,80')
+    expect(normalizeAnswer('09:11 - 09:13')).toBe('09:11-09:13')
+    expect(normalizeAnswer('/wp-content/uploads')).toBe(normalizeAnswer('/wp-content/Uploads/'))
+    expect(normalizeAnswer('WWW-Data')).toBe('www-data')
+    expect(normalizeAnswer('10.10.10.10')).not.toBe(normalizeAnswer('10.10.10.20'))
+  })
+  it('isValidAnswer: 1–200 karakter, tanpa format FLAG{}', () => {
+    expect(isValidAnswer('10.10.10.10')).toBe(true)
+    expect(isValidAnswer('   ')).toBe(false)
+    expect(isValidAnswer('x'.repeat(201))).toBe(false)
   })
 })
 

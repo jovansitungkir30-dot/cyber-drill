@@ -119,9 +119,9 @@ function ChallengeDialog({ ch, onClose }: { ch: Challenge; onClose: () => void }
         )}
 
         <form onSubmit={(e) => void submit(e)} className="space-y-2.5 border-t pt-4">
-          <label className="label-mono block" htmlFor="flag-input">{isAdmin ? 'Verifikasi flag (admin)' : 'Submit flag'}</label>
+          <label className="label-mono block" htmlFor="flag-input">{isAdmin ? 'Verifikasi jawaban (admin)' : 'Submit jawaban'}</label>
           <div className="flex gap-2">
-            <Input id="flag-input" className="num flex-1" placeholder="FLAG{...}" value={flag} onChange={(e) => setFlag(e.target.value)}
+            <Input id="flag-input" className="num flex-1" placeholder="Ketik jawaban Anda…" value={flag} onChange={(e) => setFlag(e.target.value)}
               autoComplete="off" spellCheck={false} disabled={!canSubmit || (!open && !isAdmin) || busy} maxLength={200} />
             <Button type="submit" loading={busy} disabled={!canSubmit || (!open && !isAdmin) || !flag.trim()}><Flag className="h-4 w-4" />{isAdmin ? 'Verifikasi' : 'Submit'}</Button>
           </div>

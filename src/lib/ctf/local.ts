@@ -10,7 +10,7 @@ import { buildCtfSeed } from './seed'
 import type { CtfBackend, DrillAction } from './backend-types'
 import { canReviewFindings, canSubmitFindings } from '../types'
 
-const KEY = 'cds.ctf.v3'
+const KEY = 'cds.ctf.v4'
 const MAX_ATTACHMENT = 100_000
 
 interface Secret { salt: string; hash: string }

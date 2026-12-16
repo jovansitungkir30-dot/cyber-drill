@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyFilter, buildSolves, computeScores, difficultyStats, isValidFlagFormat, NO_FILTER, radarForTeam, rankCtf, rateLimitWait,
-  scenarioStats, scoreDistribution, submissionTimeline, validateLabTarget,
+ scoreDistribution, submissionTimeline, validateLabTarget,
 } from './engine'
 import { hashFlag, safeEqual } from './hash'
 import { buildCtfSeed } from './seed'
@@ -16,18 +16,18 @@ describe('skor CTF', () => {
   const [rce, lfi, xss] = ctf.challenges.filter((c) => c.team_id === seed.teams[0].id)
   const x = seed.participants[0]
 
-  it('contoh spesifikasi: RCE 15 + XSS 20 = 35 dari total divisi', () => {
+  it('contoh spesifikasi: soal 1 (50) + soal 3 (100) = 150 dari total divisi', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, xss.id, 'accepted', '2026-12-10T09:00:00Z')]
     const s = computeScores([x], ctf.challenges, subs)[0]
-    expect(s.points).toBe(35)
-    expect(s.max).toBe(1370) // 15+10+20+25 + 1300 soal lab WordPress pada seed
+    expect(s.points).toBe(150)
+    expect(s.max).toBe(1300) // total 10 soal Pentest (lab WordPress) pada seed
     expect(s.solved).toBe(2)
-    expect(lfi.points).toBe(10)
+    expect(lfi.points).toBe(50)
   })
 
   it('poin hanya sekali meski accepted ganda atau already_solved', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, rce.id, 'accepted', '2026-12-10T08:05:00Z'), sub(x.id, rce.id, 'already_solved', '2026-12-10T08:06:00Z')]
-    expect(computeScores([x], ctf.challenges, subs)[0].points).toBe(15)
+    expect(computeScores([x], ctf.challenges, subs)[0].points).toBe(50)
   })
 
   it('incorrect tidak memberi poin; challenge draft tidak dihitung', () => {
@@ -35,7 +35,7 @@ describe('skor CTF', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, lfi.id, 'incorrect', '2026-12-10T08:01:00Z')]
     const s = computeScores([x], draft, subs)[0]
     expect(s.points).toBe(0)
-    expect(s.max).toBe(1355)
+    expect(s.max).toBe(1250)
     expect(s.incorrect).toBe(1)
   })
 
@@ -65,24 +65,23 @@ describe('skor CTF', () => {
 })
 
 describe('data seed konsisten', () => {
-  it('12 peserta, 3 skenario, ≥3 challenge per divisi, level bervariasi', () => {
+  it('12 peserta, 3 skenario, challenge Pentest & SOC (GRC reviewer), level bervariasi', () => {
     expect(seed.participants).toHaveLength(12)
     expect(ctf.scenarios).toHaveLength(3)
-    for (const t of seed.teams) expect(ctf.challenges.filter((c) => c.team_id === t.id).length).toBeGreaterThanOrEqual(3)
+    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[0].id)).toHaveLength(10)
+    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[1].id)).toHaveLength(8)
+    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[2].id)).toHaveLength(0)
     expect(new Set(ctf.challenges.map((c) => c.difficulty)).size).toBe(4)
   })
   it('ada peserta yang menyelesaikan semua dan sebagian', () => {
     const s = computeScores(seed.participants, ctf.challenges, ctf.submissions)
-    expect(s.filter((x) => x.pct === 100)).toHaveLength(3)
+    expect(s.filter((x) => x.pct === 100 && x.max > 0)).toHaveLength(2)
     expect(s.some((x) => x.pct > 0 && x.pct < 100)).toBe(true)
     expect(s.some((x) => x.points === 0)).toBe(true)
   })
-  it('tiap skenario menaut challenge dari 3 divisi', () => {
-    for (const st of scenarioStats(ctf.scenarios, ctf.challenges, seed.participants, ctf.submissions)) expect(st.divisions).toHaveLength(3)
-  })
   it('submission seed tidak pernah di masa depan dan semua indikator radar terisi', () => {
     expect(ctf.submissions.every((s) => Date.parse(s.at) < Date.parse('2026-12-16T12:00:00Z'))).toBe(true)
-    for (const t of seed.teams) expect(radarForTeam(t, ctf.challenges, seed.participants, ctf.submissions).every((r) => r.available > 0)).toBe(true)
+    for (const t of seed.teams.slice(0, 2)) expect(radarForTeam(t, ctf.challenges, seed.participants, ctf.submissions).every((r) => r.available > 0)).toBe(true)
   })
 })
 

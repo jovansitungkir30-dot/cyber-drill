@@ -20,7 +20,7 @@ describe('skor CTF', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, xss.id, 'accepted', '2026-12-10T09:00:00Z')]
     const s = computeScores([x], ctf.challenges, subs)[0]
     expect(s.points).toBe(150)
-    expect(s.max).toBe(1300) // total 10 soal Pentest (lab WordPress) pada seed
+    expect(s.max).toBe(550) // total 6 soal Pentest pada seed
     expect(s.solved).toBe(2)
     expect(lfi.points).toBe(50)
   })
@@ -35,7 +35,7 @@ describe('skor CTF', () => {
     const subs = [sub(x.id, rce.id, 'accepted', '2026-12-10T08:00:00Z'), sub(x.id, lfi.id, 'incorrect', '2026-12-10T08:01:00Z')]
     const s = computeScores([x], draft, subs)[0]
     expect(s.points).toBe(0)
-    expect(s.max).toBe(1250)
+    expect(s.max).toBe(500)
     expect(s.incorrect).toBe(1)
   })
 
@@ -91,20 +91,19 @@ describe('data seed konsisten', () => {
   it('12 peserta, 3 skenario, challenge Pentest & SOC (GRC reviewer), level bervariasi', () => {
     expect(seed.participants).toHaveLength(12)
     expect(ctf.scenarios).toHaveLength(3)
-    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[0].id)).toHaveLength(10)
-    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[1].id)).toHaveLength(8)
+    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[0].id)).toHaveLength(6)
+    expect(ctf.challenges.filter((c) => c.team_id === seed.teams[1].id)).toHaveLength(3)
     expect(ctf.challenges.filter((c) => c.team_id === seed.teams[2].id)).toHaveLength(0)
     expect(new Set(ctf.challenges.map((c) => c.difficulty)).size).toBe(4)
   })
-  it('ada peserta yang menyelesaikan semua dan sebagian', () => {
+  it('belum ada challenge yang diselesaikan pada seed', () => {
+    expect(ctf.submissions).toHaveLength(0)
     const s = computeScores(seed.participants, ctf.challenges, ctf.submissions)
-    expect(s.filter((x) => x.pct === 100 && x.max > 0)).toHaveLength(2)
-    expect(s.some((x) => x.pct > 0 && x.pct < 100)).toBe(true)
-    expect(s.some((x) => x.points === 0)).toBe(true)
+    expect(s.every((x) => x.points === 0 && x.solved === 0)).toBe(true)
   })
-  it('submission seed tidak pernah di masa depan dan semua indikator radar terisi', () => {
+  it('submission seed tidak pernah di masa depan dan radar valid', () => {
     expect(ctf.submissions.every((s) => Date.parse(s.at) < Date.parse('2026-12-16T12:00:00Z'))).toBe(true)
-    for (const t of seed.teams.slice(0, 2)) expect(radarForTeam(t, ctf.challenges, seed.participants, ctf.submissions).every((r) => r.available > 0)).toBe(true)
+    for (const t of seed.teams.slice(0, 2)) expect(radarForTeam(t, ctf.challenges, seed.participants, ctf.submissions).some((r) => r.available > 0)).toBe(true)
   })
 })
 

@@ -1,4 +1,4 @@
-// Data simulasi CTF: 12 challenge (4 per divisi), 3 skenario, 12 peserta dengan variasi hasil submission.
+// Data simulasi CTF: 9 challenge (6 Pentest + 3 SOC), 3 skenario, 12 peserta dengan variasi hasil submission.
 // Semua target adalah host lab fiktif. Flag di sini HANYA untuk demo/uji; di backend hanya hash+salt yang disimpan.
 import { uid } from '../seed'
 import type { Attachment, Challenge, CtfDataset, Finding, Scenario, Submission } from './types'
@@ -30,104 +30,65 @@ wpscan      : plugin rentan = Social Warfare, versi 3.5.2
 robots.txt  : Disallow: /wp-admin/
               Allow: /wp-admin/admin-ajax.php
 Directory listing terbuka : /wp-content/uploads/
-Reverse shell : listener di 10.10.10.10 port 4444, user shell = www-data`
+Brute force wp-login : kredensial valid ditemukan (user admin)`
 
 const wazuhAlerts = `waktu,sumber,rule_id,deskripsi,src_ip,dst_ip,mitre
 08:43,suricata,-,Pemindaian port terdeteksi (nmap),10.10.10.10,10.10.10.20,-
+09:05,suricata,-,User-Agent WPScan terdeteksi (enumerasi WordPress),10.10.10.10,10.10.10.20,-
 09:11,suricata,100200,Serangan aplikasi web (probe SQLi),10.10.10.10,10.10.10.20,-
-09:12,suricata,100200,Serangan aplikasi web (probe XSS),10.10.10.10,10.10.10.20,-
-09:13,suricata,100200,Serangan aplikasi web (probe path traversal),10.10.10.10,10.10.10.20,-
-09:13,suricata,100201,Serangan spesifik WordPress,10.10.10.10,10.10.10.20,-
-09:40,wazuh,100103,Percobaan login WordPress,10.10.10.10,10.10.10.20,T1110
-09:52,suricata,86601,HTTP Response excessive header repetition,10.10.10.20,10.10.10.10,-
-10:39,wazuh,-,Reverse shell terdeteksi (koneksi keluar ke port 4444),10.10.10.20,10.10.10.10,-`
+09:40,wazuh,100103,Percobaan login WordPress,10.10.10.10,10.10.10.20,T1110`
 
 const att = (name: string, kind: Attachment['kind'], content: string): Attachment => ({ name, kind, content })
 
 type Spec = Omit<Challenge, 'id' | 'created_at' | 'published'> & { flag: string; published?: boolean }
 const specs: Spec[] = [
-  // ---- Lab WordPress + Wazuh/Suricata ----
-  { code: 'PT-RECON-01', title: 'Siapa Penyerangnya?', team_id: PT, category: 'Recon', skill: 'Documentation', difficulty: 'easy', points: 50,
-    scenario_id: null, target: '10.10.10.10', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Mesin Kali Linux dipakai sebagai attacker pada lab. Berdasarkan hasil netdiscover, tentukan IP mesin attacker. Jawaban: alamat IP (contoh: 192.168.1.1).',
-    hints: ['Kali Linux berada di subnet 10.10.10.0/24.'], flag: '10.10.10.10' },
-  { code: 'PT-RECON-02', title: 'Target Terkunci', team_id: PT, category: 'Recon', skill: 'Vulnerability Identification', difficulty: 'easy', points: 50,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Tentukan IP Ubuntu target yang menjalankan WordPress. Jawaban: alamat IP (contoh: 192.168.1.1).',
-    hints: ['Target dan attacker berada di subnet yang sama.'], flag: '10.10.10.20' },
-  { code: 'PT-RECON-03', title: 'Pintu yang Terbuka', team_id: PT, category: 'Recon', skill: 'Vulnerability Identification', difficulty: 'medium', points: 100,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Hasil nmap -sS pada target menunjukkan dua port terbuka. Urutkan dari kecil ke besar. Jawaban: dua nomor port dipisah koma, urut dari kecil ke besar (contoh: 21,443).',
+  // ---- Pentest ----
+  { code: 'PT-01', title: 'Target', team_id: PT, category: 'Recon', skill: 'Documentation', difficulty: 'easy', points: 50,
+    scenario_id: null, target: '', attachments: [att('recon-notes.txt', 'document', reconNotes)],
+    description: 'Tentukan IP mesin target (Ubuntu yang menjalankan WordPress). Jawaban: alamat IP.',
+    hints: ['Target dan attacker berada di subnet 10.10.10.0/24.'], flag: '10.10.10.20' },
+  { code: 'PT-02', title: 'Pintu yang Terbuka', team_id: PT, category: 'Recon', skill: 'Vulnerability Identification', difficulty: 'easy', points: 50,
+    scenario_id: null, target: '', attachments: [att('recon-notes.txt', 'document', reconNotes)],
+    description: 'Hasil nmap pada target menunjukkan dua port terbuka. Jawaban: dua nomor port dipisah koma, urut dari kecil ke besar.',
     hints: ['Satu untuk remote login, satu untuk web.'], flag: '22,80' },
-  { code: 'PT-RECON-04', title: 'Mesin Pengawas', team_id: PT, category: 'Recon', skill: 'Documentation', difficulty: 'easy', points: 75,
-    scenario_id: null, target: '10.20.20.10', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Lab memiliki mesin monitoring (Suricata + Wazuh Manager + dashboard) di segmen jaringan lain. Berapa IP-nya? Jawaban: alamat IP (contoh: 192.168.1.1).',
-    hints: ['Segmennya 10.20.20.0/24.'], flag: '10.20.20.10' },
-  { code: 'PT-WP-01', title: 'Plugin Rentan', team_id: PT, category: 'WordPress', skill: 'Vulnerability Identification', difficulty: 'medium', points: 125,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
+  { code: 'PT-03', title: 'Plugin Rentan', team_id: PT, category: 'WordPress', skill: 'Vulnerability Identification', difficulty: 'medium', points: 100,
+    scenario_id: null, target: '', attachments: [att('recon-notes.txt', 'document', reconNotes)],
     description: 'WPScan menemukan satu plugin WordPress yang rentan. Apa nama plugin-nya? Jawaban: nama plugin saja, tanpa versi.',
-    hints: ['Lihat bagian plugin pada keluaran WPScan.'], flag: 'social warfare' },
-  { code: 'PT-WP-02', title: 'Versi yang Rentan', team_id: PT, category: 'WordPress', skill: 'Vulnerability Identification', difficulty: 'medium', points: 150,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Berapa versi plugin rentan tersebut? Jawaban: nomor versi (contoh: 1.2.3).',
-    hints: ['Versi tertera pada hasil WPScan atau readme plugin.'], flag: '3.5.2' },
-  { code: 'PT-WP-03', title: 'Rahasia di robots.txt', team_id: PT, category: 'WordPress', skill: 'Validation', difficulty: 'medium', points: 125,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Berkas robots.txt memuat dua entry menarik, keduanya di bawah /wp-admin/. Jawaban: dua path dipisah koma, urutan seperti pada robots.txt.',
-    hints: ['Satu Disallow, satu Allow.'], flag: '/wp-admin/,/wp-admin/admin-ajax.php' },
-  { code: 'PT-WP-04', title: 'Direktori Terbuka', team_id: PT, category: 'WordPress', skill: 'Validation', difficulty: 'medium', points: 125,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Satu direktori WordPress menampilkan daftar isinya (directory listing). Jawaban: path direktori (contoh: /wp-content/themes/).',
+    hints: ['Lihat bagian plugin pada keluaran WPScan.'], flag: 'Social Warfare' },
+  { code: 'PT-04', title: 'Direktori Terbuka', team_id: PT, category: 'WordPress', skill: 'Validation', difficulty: 'medium', points: 100,
+    scenario_id: null, target: '', attachments: [att('recon-notes.txt', 'document', reconNotes)],
+    description: 'Satu direktori WordPress menampilkan daftar isinya (directory listing). Jawaban: path direktori.',
     hints: ['Tempat file unggahan media disimpan.'], flag: '/wp-content/uploads/' },
-  { code: 'PT-SHELL-01', title: 'Port Balik', team_id: PT, category: 'Exploitation', skill: 'Exploitation', difficulty: 'hard', points: 200,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Setelah plugin dieksploitasi, target membuka koneksi balik ke attacker. Port berapa yang dipakai listener? Jawaban: nomor port.',
-    hints: ['Cek koneksi keluar dari target ke attacker.'], flag: '4444' },
-  { code: 'PT-SHELL-02', title: 'Siapa Saya?', team_id: PT, category: 'Exploitation', skill: 'Documentation', difficulty: 'critical', points: 300,
-    scenario_id: null, target: '10.10.10.20', attachments: [att('recon-notes.txt', 'document', reconNotes)],
-    description: 'Pada reverse shell yang diperoleh, perintah whoami menunjukkan akun layanan web server. Siapa user itu? Jawaban: nama user.',
-    hints: ['Akun bawaan Apache pada Ubuntu.'], flag: 'www-data' },
-  { code: 'SOC-WZ-01', title: 'Nmap Pertama', team_id: MN, category: 'SIEM Alerts', skill: 'Threat Detection', difficulty: 'easy', points: 75,
+  { code: 'PT-05', title: 'Rahasia di robots.txt', team_id: PT, category: 'WordPress', skill: 'Validation', difficulty: 'hard', points: 100,
+    scenario_id: null, target: '', attachments: [att('recon-notes.txt', 'document', reconNotes)],
+    description: 'Berkas robots.txt melarang (Disallow) satu path. Jawaban: path tersebut.',
+    hints: ['Path administrasi WordPress.'], flag: '/wp-admin/' },
+  { code: 'PT-06', title: 'Kredensial WordPress', team_id: PT, category: 'Exploitation', skill: 'Exploitation', difficulty: 'critical', points: 150,
+    scenario_id: null, target: '', attachments: [att('recon-notes.txt', 'document', reconNotes)],
+    description: 'Kredensial login WordPress (user admin) berhasil didapat. Jawaban: password-nya.',
+    hints: ['Ditemukan lewat brute force pada wp-login.'], flag: 'admin213' },
+  // ---- SOC ----
+  { code: 'SOC-01', title: 'IP Penyerang', team_id: MN, category: 'Threat Detection', skill: 'Threat Detection', difficulty: 'easy', points: 50,
     scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Kapan pemindaian nmap pertama kali terdeteksi (jam:menit)? Jawaban: jam:menit (contoh: 07:05).',
-    hints: ['Alert paling awal pada ekspor.'], flag: '08:43' },
-  { code: 'SOC-WZ-02', title: 'Jendela Probe Web', team_id: MN, category: 'Threat Detection', skill: 'Log Analysis', difficulty: 'medium', points: 125,
+    description: 'Dari alert Wazuh/Suricata, tentukan IP penyerang (kolom src_ip). Jawaban: alamat IP.',
+    hints: ['Sumber alert pemindaian dan probe web.'], flag: '10.10.10.10' },
+  { code: 'SOC-02', title: 'Tools Recon', team_id: MN, category: 'Threat Detection', skill: 'Log Analysis', difficulty: 'easy', points: 50,
     scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Probe SQLi, XSS, dan path traversal terekam dalam rentang waktu tertentu. Jawaban: rentang jam:menit-jam:menit (contoh: 07:05-07:09).',
-    hints: ['Lihat alert rule 100200.'], flag: '09:11-09:13' },
-  { code: 'SOC-WZ-03', title: 'Reverse Shell Tercatat', team_id: MN, category: 'Threat Detection', skill: 'Incident Identification', difficulty: 'medium', points: 150,
+    description: 'Tools apa yang dipakai penyerang untuk memindai port target? Jawaban: nama tools.',
+    hints: ['Disebut pada alert pemindaian port.'], flag: 'nmap' },
+  { code: 'SOC-03', title: 'Tools Enumeration', team_id: MN, category: 'Threat Detection', skill: 'Incident Identification', difficulty: 'medium', points: 75,
     scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Pada jam berapa alert reverse shell tercatat di Wazuh? Jawaban: jam:menit (contoh: 07:05).',
-    hints: ['Cari koneksi keluar dari target ke port 4444.'], flag: '10:39' },
-  { code: 'SOC-WZ-04', title: 'Aturan Login WordPress', team_id: MN, category: 'SIEM Alerts', skill: 'Log Analysis', difficulty: 'medium', points: 100,
-    scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Rule ID mana yang ter-trigger oleh percobaan login WordPress? Jawaban: rule ID (angka).',
-    hints: ['Deskripsinya menyebut login WordPress.'], flag: '100103' },
-  { code: 'SOC-MITRE-01', title: 'Teknik Brute Force', team_id: MN, category: 'MITRE ATT&CK', skill: 'Incident Identification', difficulty: 'hard', points: 200,
-    scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Rule login WordPress terpetakan ke teknik MITRE ATT&CK mana (kolom mitre)? Jawaban: ID teknik MITRE ATT&CK (contoh: T1059).',
-    hints: ['Brute Force.'], flag: 'T1110' },
-  { code: 'SOC-SUR-01', title: 'Grup Serangan Web', team_id: MN, category: 'SIEM Alerts', skill: 'Threat Detection', difficulty: 'medium', points: 125,
-    scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Rule ID Suricata mana yang menjadi grup serangan aplikasi web (SQLi/XSS/path traversal)? Jawaban: rule ID (angka).',
-    hints: ['Muncul pada jam 09:11–09:13.'], flag: '100200' },
-  { code: 'SOC-SUR-02', title: 'Grup Serangan WordPress', team_id: MN, category: 'SIEM Alerts', skill: 'Threat Detection', difficulty: 'hard', points: 200,
-    scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Rule ID Suricata mana yang menjadi grup serangan spesifik WordPress? Jawaban: rule ID (angka).',
-    hints: ['Berbeda dari grup serangan web umum.'], flag: '100201' },
-  { code: 'SOC-SUR-03', title: 'Header Berulang', team_id: MN, category: 'Threat Intelligence', skill: 'Response', difficulty: 'hard', points: 250,
-    scenario_id: null, target: '', attachments: [att('wazuh-suricata-alerts.csv', 'alert', wazuhAlerts)],
-    description: 'Rule ID mana yang memberi alert "HTTP Response excessive header repetition"? Jawaban: rule ID (angka).',
-    hints: ['Cari deskripsi persis itu pada ekspor alert.'], flag: '86601' },
+    description: 'Tools apa yang dipakai penyerang untuk enumerasi WordPress? Jawaban: nama tools.',
+    hints: ['Lihat alert User-Agent.'], flag: 'wpscan' },
 ]
 
 export interface SeedSecret { challenge_id: string; salt: string; flag: string }
 
 /** pola[participant][challenge urutan spec]: 1 = solved, x = hanya percobaan salah, 0 = belum mencoba. */
 const PATTERNS = [
-  '1110100000', '1100000000', '001000p0p0', '1'.repeat(10),      // Pentest: Albryan, Arsito, Alvino, Angelica
-  '0010000', 'x0000000', '11011p0', '1'.repeat(8),                // SOC: Jovan, Johanes, Joshua, Jonathan
-  '', '', '', '',                                                // GRC: reviewer temuan, tidak mengerjakan challenge
+  '', '', '', '',   // Pentest: belum ada yang menyelesaikan
+  '', '', '', '',   // SOC
+  '', '', '', '',   // GRC: reviewer temuan
 ]
 
 /** Contoh temuan (simulasi): satu diterima, satu menunggu, satu perlu info. Semua target host lab. */

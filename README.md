@@ -42,7 +42,7 @@ Penilaian lama tetap ada di grup "Penilaian" (khusus Administrator).
 
 Flag demo mengikuti pola `FLAG{CYBER_DRILL_LFI_002}`, `FLAG{CYBER_DRILL_RCE_001}`, dll. (lihat `src/lib/ctf/seed.ts`; challenge SOC/GRC berasal dari analisis artefak).
 
-**Supabase:** jalankan `schema.sql` → `ctf_schema.sql` → (opsional) `seed.sql` → `ctf_seed.sql`. Tautkan akun peserta ke data peserta lewat menu Pengguna (role Pentest/SOC/GRC).
+**Supabase:** jalankan `schema.sql` → `ctf_schema.sql` → (opsional) `seed.sql` → `ctf_seed.sql`. Tautkan akun peserta ke data peserta lewat menu Pengguna (role Pentest/SOC/GRC). Jika database sudah berisi soal lama, jalankan `ctf_reset_challenges.sql` (menghapus semua soal + submission) sebelum `ctf_seed.sql`.
 
 ### Keamanan & keterbatasan
 - Flag disimpan sebagai salt + SHA-256; submit lewat RPC `ctf_submit_flag` (rate limit 5 salah/challenge/menit & 15/menit, satu poin per challenge dijamin unique index, drill harus *running*). Tabel rahasia flag tanpa policy RLS. Skor dihitung dari submission accepted, tidak ada kolom skor yang bisa ditulis klien.
